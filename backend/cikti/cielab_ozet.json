@@ -1,0 +1,70 @@
+[
+  {
+    "dosya": "yüz1.jpg",
+    "ok": true,
+    "alt_ton": "sicak",
+    "once": {
+      "L": 187.5,
+      "a": 13.0,
+      "b": 17.0
+    },
+    "sonra": {
+      "L": 187.4,
+      "a": 12.3,
+      "b": 16.3
+    },
+    "sebep": null,
+    "cikti": "yüz1_cielab.jpg"
+  },
+  {
+    "dosya": "yüz2.jpg",
+    "ok": true,
+    "alt_ton": "notr",
+    "once": {
+      "L": 161.7,
+      "a": 14.3,
+      "b": 14.9
+    },
+    "sonra": {
+      "L": 162.4,
+      "a": 13.4,
+      "b": 14.7
+    },
+    "sebep": null,
+    "cikti": "yüz2_cielab.jpg"
+  },
+  {
+    "dosya": "yüz3.jpg",
+    "ok": true,
+    "alt_ton": "sicak",
+    "once": {
+      "L": 162.3,
+      "a": 14.2,
+      "b": 18.6
+    },
+    "sonra": {
+      "L": 162.9,
+      "a": 13.3,
+      "b": 17.6
+    },
+    "sebep": null,
+    "cikti": "yüz3_cielab.jpg"
+  },
+  {
+    "dosya": "yüz4.jpg",
+    "ok": true,
+    "alt_ton": "notr",
+    "once": {
+      "L": 194.8,
+      "a": 12.7,
+      "b": 13.3
+    },
+    "sonra": {
+      "L": 193.8,
+      "a": 12.1,
+      "b": 13.5
+    },
+    "sebep": null,
+    "cikti": "yüz4_cielab.jpg"
+  }
+]

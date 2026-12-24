@@ -1,0 +1,10 @@
+MAKYAJ AI - ANALIZ RAPOR OZETI
+Tarih: 2026-12-23T23:01:53
+Kaynak Gorsel: C:\Users\LENOVO\Desktop\makyaj_ai_projesi\yuz.jpg
+Ortalama RGB (Alin + Yanak ROI): {'r': 132, 'g': 96, 'b': 103}
+Tahmini Alt Ton: soguk
+Onerilen Tonlar: mürdüm, soğuk pembe, gül kurusu
+ROI Gorseli: cikti\cilt_roi.jpg
+Onizleme Gorseli: cikti\onizleme_transfer.jpg
+Karsilastirma Gorseli: cikti\karsilastirma.jpg
+Palet Gorseli: cikti\renk_paleti.jpg

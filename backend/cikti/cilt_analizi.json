@@ -1,0 +1,55 @@
+{
+  "kaynak_gorsel": "C:\\Users\\LENOVO\\Desktop\\makyaj_ai_projesi\\yuz.jpg",
+  "yuz_kutusu": [
+    103,
+    47,
+    117,
+    117
+  ],
+  "bolgeler": {
+    "alin": {
+      "rgb": [
+        114,
+        86,
+        92
+      ],
+      "roi": [
+        142,
+        63,
+        180,
+        79
+      ]
+    },
+    "sol_yanak": {
+      "rgb": [
+        147,
+        105,
+        110
+      ],
+      "roi": [
+        121,
+        105,
+        145,
+        128
+      ]
+    },
+    "sag_yanak": {
+      "rgb": [
+        134,
+        97,
+        108
+      ],
+      "roi": [
+        177,
+        105,
+        201,
+        128
+      ]
+    }
+  },
+  "ortalama_rgb": {
+    "r": 132,
+    "g": 96,
+    "b": 103
+  }
+}

@@ -4,6 +4,7 @@ import '../models/makeup_palette.dart';
 import '../models/makeup_state.dart';
 import '../models/shopping_list_item.dart';
 import '../models/style_context.dart';
+import '../services/backend_api_service.dart';
 import '../services/makeup_compatibility_service.dart';
 import '../theme/app_theme.dart';
 
@@ -40,6 +41,9 @@ class _KombinLokasyonSayfasiState extends State<KombinLokasyonSayfasi> {
   late OutfitColorOption _selectedOutfit;
   late LocationAmbience _selectedLocation;
   bool _addedAll = false;
+  final TextEditingController _occasionTextController = TextEditingController();
+  BackendOccasionRecommendation? _backendRecommendation;
+  bool _isQueryingBackend = false;
 
   @override
   void initState() {
@@ -49,6 +53,32 @@ class _KombinLokasyonSayfasiState extends State<KombinLokasyonSayfasi> {
         StyleContextCatalog.outfitColors.first;
     _selectedLocation =
         widget.initialLocation ?? StyleContextCatalog.locations[2];
+  }
+
+  @override
+  void dispose() {
+    _occasionTextController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _analyzeOccasionWithBackend() async {
+    final text = _occasionTextController.text.trim();
+    if (text.isEmpty || _isQueryingBackend) return;
+    setState(() => _isQueryingBackend = true);
+    final res = await BackendApiService.recommendOccasion(
+      text: text,
+      undertoneLabel: widget.state.skinToneLabel,
+    );
+    if (!mounted) return;
+    final mappedLocation =
+        BackendApiService.mapEnvironmentToLocation(res.detectedEnvironment);
+    setState(() {
+      _isQueryingBackend = false;
+      _backendRecommendation = res;
+      _selectedLocation = mappedLocation;
+      _addedAll = false;
+    });
+    widget.onContextSelected?.call(_selectedOutfit, _selectedLocation);
   }
 
   void _addAllToShoppingList(ContextMakeupPlan plan) {
@@ -165,6 +195,190 @@ class _KombinLokasyonSayfasiState extends State<KombinLokasyonSayfasi> {
                 ),
 
                 const SizedBox(height: 14),
+
+                // Python Backend (ortam_onerici.py) Serbest Türkçe Etkinlik Asistanı
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceElevated,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AppTheme.roseGold.withValues(alpha: 0.34),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 15,
+                            color: AppTheme.roseGold,
+                          ),
+                          const SizedBox(width: 6),
+                          const Expanded(
+                            child: Text(
+                              'Etkinliğini Yaz (Python AI Öneri Motoru)',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12.2,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          if (_backendRecommendation != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: (_backendRecommendation!.fromLiveBackend
+                                        ? Colors.greenAccent
+                                        : AppTheme.roseGold)
+                                    .withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                _backendRecommendation!.fromLiveBackend
+                                    ? 'Backend Canlı'
+                                    : 'Yerel AI',
+                                style: TextStyle(
+                                  color: _backendRecommendation!.fromLiveBackend
+                                      ? Colors.greenAccent
+                                      : AppTheme.roseGold,
+                                  fontSize: 9.8,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _occasionTextController,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12.5,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Örn: Akşam düğün var / Ofis toplantısı',
+                                hintStyle: const TextStyle(
+                                  color: Colors.white38,
+                                  fontSize: 11.8,
+                                ),
+                                isDense: true,
+                                filled: true,
+                                fillColor:
+                                    AppTheme.background.withValues(alpha: 0.65),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 9,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: AppTheme.borderSubtle,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: AppTheme.borderSubtle,
+                                  ),
+                                ),
+                              ),
+                              onSubmitted: (_) => _analyzeOccasionWithBackend(),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppTheme.roseAccent,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              minimumSize: Size.zero,
+                            ),
+                            onPressed: _isQueryingBackend
+                                ? null
+                                : _analyzeOccasionWithBackend,
+                            child: _isQueryingBackend
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Analiz Et',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                          ),
+                        ],
+                      ),
+                      if (_backendRecommendation != null) ...[
+                        const SizedBox(height: 9),
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: AppTheme.background.withValues(alpha: 0.58),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.borderSubtle),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${_backendRecommendation!.environmentTitle} · Yoğunluk ×${_backendRecommendation!.intensityMultiplier.toStringAsFixed(2)}',
+                                style: const TextStyle(
+                                  color: AppTheme.roseGold,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                'Bitiş: ${_backendRecommendation!.finishRecommendation}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                              ),
+                              Text(
+                                'Göz: ${_backendRecommendation!.eyePalette.join(", ")} · Dudak: ${_backendRecommendation!.lipPalette.join(", ")}',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 10.8,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Kaçın: ${_backendRecommendation!.avoidNote}',
+                                style: const TextStyle(
+                                  color: Colors.amberAccent,
+                                  fontSize: 10.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 12),
 
                 // Canlı kameradan otomatik algılanan kıyafet rengi kartı
                 if (widget.state.detectedOutfit != null) ...[
