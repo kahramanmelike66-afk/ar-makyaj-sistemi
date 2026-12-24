@@ -1,0 +1,653 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import '../models/lighting_simulation.dart';
+import '../models/live_telemetry.dart';
+import '../models/makeup_category.dart';
+import '../models/makeup_palette.dart';
+import '../models/makeup_state.dart';
+import '../models/makeup_texture.dart';
+import '../models/psgan_transfer_models.dart';
+import '../models/shopping_list_item.dart';
+import '../models/style_context.dart';
+import '../screens/alisveris_listesi_ekrani.dart';
+import '../services/psgan_makeup_transfer_service.dart';
+import '../widgets/ai_pipeline_sayfasi.dart';
+import '../widgets/android_kamera_onizleme.dart';
+import '../widgets/bolunmus_karsilastirma_cizgisi.dart';
+import '../widgets/cilt_tonu_oneri_sayfasi.dart';
+import '../widgets/kombin_lokasyon_sayfasi.dart';
+import '../widgets/magaza_eslesme_sayfasi.dart';
+import '../widgets/makyaj_kontrol_paneli.dart';
+import '../widgets/mesh_mimik_sayfasi.dart';
+import '../widgets/psgan_transfer_sayfasi.dart';
+import '../widgets/renk_tarayici_katmani.dart';
+import '../widgets/ust_bilgi_cubugu.dart';
+import '../widgets/yuz_sekli_rehber_sayfasi.dart';
+
+/// AR Makyaj Sistemi ana ekranı.
+///
+/// Test edilebilirlik için [kameraOnizleme] dışarıdan verilebilir; verilmezse
+/// varsayılan olarak gerçek zamanlı [AndroidKameraOnizleme] başlatılır.
+class AnaEkran extends StatefulWidget {
+  final Widget? kameraOnizleme;
+  final MakeupState? initialState;
+  final bool openSkinAnalysisOnStart;
+  final bool openStyleContextOnStart;
+  final bool openFaceShapeOnStart;
+  final bool openPsganTransferOnStart;
+  final bool openAiPipelineOnStart;
+  final ShoppingListController? shoppingList;
+
+  const AnaEkran({
+    super.key,
+    this.kameraOnizleme,
+    this.initialState,
+    this.openSkinAnalysisOnStart = false,
+    this.openStyleContextOnStart = false,
+    this.openFaceShapeOnStart = false,
+    this.openPsganTransferOnStart = false,
+    this.openAiPipelineOnStart = false,
+    this.shoppingList,
+  });
+
+  @override
+  State<AnaEkran> createState() => _AnaEkranState();
+}
+
+class _AnaEkranState extends State<AnaEkran> {
+  late MakeupState _durum;
+  late final ShoppingListController _shoppingList;
+  OutfitColorOption? _selectedOutfit;
+  LocationAmbience? _selectedLocation;
+  PsganMakeupStyle? _activePsganStyle;
+  PsganTransferConfig _psganConfig = const PsganTransferConfig();
+  bool _useFrontCamera = true;
+  bool _canSwitchCamera = false;
+  bool _showLightingBar = false;
+  bool _showTelemetryBar = false;
+  bool _showColorScanner = false;
+  final ValueNotifier<LiveTelemetrySnapshot> _telemetryNotifier =
+      ValueNotifier<LiveTelemetrySnapshot>(const LiveTelemetrySnapshot());
+  final ValueNotifier<Color> _scannedColorNotifier =
+      ValueNotifier<Color>(const Color(0xFFB35D68));
+
+  @override
+  void dispose() {
+    _telemetryNotifier.dispose();
+    _scannedColorNotifier.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _durum = widget.initialState ?? const MakeupState();
+    _shoppingList = widget.shoppingList ?? globalShoppingList;
+    if (widget.openSkinAnalysisOnStart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _ciltTonuOnerisiniAc();
+      });
+    } else if (widget.openStyleContextOnStart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _kombinLokasyonAc();
+      });
+    } else if (widget.openFaceShapeOnStart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _yuzSekliRehberiniAc();
+      });
+    } else if (widget.openPsganTransferOnStart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _psganTransferAc();
+      });
+    } else if (widget.openAiPipelineOnStart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _aiPipelineAc();
+      });
+    }
+  }
+
+  void _onCategorySelected(MakeupCategory category) {
+    setState(() {
+      _durum = _durum.copyWith(selectedCategory: category);
+    });
+  }
+
+  void _onIntensityChanged(double value) {
+    setState(() {
+      _durum = _durum.withActiveIntensity(value);
+    });
+  }
+
+  void _onColorSelected(Color? color) {
+    setState(() {
+      _durum = _durum.withCategoryColor(_durum.selectedCategory, color);
+    });
+  }
+
+  void _onPresetSelected(MakeupPreset preset) {
+    setState(() {
+      _durum = _durum.applyPreset(preset);
+    });
+  }
+
+  void _onClearAll() {
+    setState(() {
+      _activePsganStyle = null;
+      _durum = _durum.clearAllMakeup();
+    });
+  }
+
+  void _onToggleOriginal() {
+    setState(() {
+      final nextOriginal = !_durum.showOriginal;
+      _durum = _durum.copyWith(
+        showOriginal: nextOriginal,
+        splitCompareMode: nextOriginal ? false : _durum.splitCompareMode,
+      );
+    });
+  }
+
+  void _onToggleSplitCompare() {
+    setState(() {
+      final nextSplit = !_durum.splitCompareMode;
+      _durum = _durum.copyWith(
+        splitCompareMode: nextSplit,
+        showOriginal: nextSplit ? false : _durum.showOriginal,
+      );
+    });
+  }
+
+  void _onSplitPositionChanged(double position) {
+    setState(() {
+      _durum = _durum.copyWith(splitPosition: position);
+    });
+  }
+
+  void _onToggleGuides() {
+    setState(() {
+      _durum = _durum.copyWith(showFaceGuides: !_durum.showFaceGuides);
+    });
+  }
+
+  void _onSwitchCamera() {
+    setState(() {
+      _useFrontCamera = !_useFrontCamera;
+    });
+  }
+
+  void _onToggleLightingBar() {
+    setState(() {
+      _showLightingBar = !_showLightingBar;
+    });
+  }
+
+  void _onToggleTelemetryBar() {
+    setState(() {
+      _showTelemetryBar = !_showTelemetryBar;
+    });
+  }
+
+  void _onToggleColorScanner() {
+    setState(() {
+      _showColorScanner = !_showColorScanner;
+    });
+  }
+
+  void _onApplyScannedColor(MakeupCategory category, Color color) {
+    final minIntensity = (category == MakeupCategory.lip ||
+            category == MakeupCategory.blush ||
+            category == MakeupCategory.eyeshadow)
+        ? 0.75
+        : 0.55;
+
+    setState(() {
+      _showColorScanner = false;
+      var updated = _durum
+          .copyWith(selectedCategory: category, showOriginal: false)
+          .withCategoryColor(category, color);
+      if (updated.activeIntensity < minIntensity) {
+        updated = updated.withActiveIntensity(minIntensity);
+      }
+      _durum = updated;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Taranan renk ${category.label} olarak yüzüne uygulandı!',
+        ),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _onSelectLightingMode(LightingMode mode) {
+    setState(() {
+      _durum = _durum.copyWith(lightingMode: mode, showOriginal: false);
+    });
+  }
+
+  void _onToggleAutoLightCalibration() {
+    setState(() {
+      _durum = _durum.copyWith(
+        autoLightCalibration: !_durum.autoLightCalibration,
+      );
+    });
+  }
+
+  void _onTextureSelected(MakeupTexture texture) {
+    setState(() {
+      _durum = _durum.withActiveTexture(texture);
+    });
+  }
+
+  void _onToggleRoiOverlay() {
+    setState(() {
+      _durum = _durum.copyWith(showRoiOverlay: !_durum.showRoiOverlay);
+    });
+  }
+
+  void _aiPipelineAc() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AiPipelineSayfasi(
+        state: _durum,
+        activePsganStyle: _activePsganStyle,
+        onToggleRoiOverlay: _onToggleRoiOverlay,
+        onApplyPsganRecommended: (style) {
+          final transferred = PsganMakeupTransferService.buildTransferredState(
+            primaryStyle: style,
+            config: _psganConfig,
+            currentState: _durum,
+          );
+          setState(() {
+            _activePsganStyle = style;
+            _durum = transferred;
+          });
+        },
+        onOpenFullPsganStudio: _psganTransferAc,
+      ),
+    );
+  }
+
+  void _psganTransferAc() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => PsganTransferSayfasi(
+        currentState: _durum,
+        initialStyle: _activePsganStyle,
+        initialConfig: _psganConfig,
+        onApplyTransfer: (style, config, transferredState) {
+          setState(() {
+            _activePsganStyle = style;
+            _psganConfig = config;
+            _durum = transferredState;
+          });
+        },
+      ),
+    );
+  }
+
+  void _meshMimikAc() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => MeshMimikSayfasi(
+        state: _durum,
+        onToggle3DMeshOverlay: _onToggleGuides,
+      ),
+    );
+  }
+
+  void _yuzSekliRehberiniAc() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => YuzSekliRehberSayfasi(
+        state: _durum,
+        onSelectFaceShape: (result) {
+          setState(() {
+            _durum = _durum.copyWith(faceShapeResult: result);
+          });
+        },
+        onTryBlushNow: () {
+          setState(() {
+            _durum = _durum.copyWith(
+              selectedCategory: MakeupCategory.blush,
+              blushColor: _durum.blushColor ?? MakeupCatalog.blushColors[1].color,
+              blushIntensity: _durum.blushIntensity < 0.45 ? 0.55 : _durum.blushIntensity,
+              showOriginal: false,
+            );
+          });
+        },
+      ),
+    );
+  }
+
+  void _ciltTonuOnerisiniAc() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => CiltTonuOneriSayfasi(
+        state: _durum,
+        onApplyPreset: _onPresetSelected,
+        onApplySingleColor: (category, color) {
+          setState(() {
+            _durum = _durum.copyWith(selectedCategory: category);
+          });
+          _onColorSelected(color);
+        },
+        onSelectDemoTone: (label, result) {
+          setState(() {
+            _durum = _durum.copyWith(
+              skinToneLabel: label,
+              skinAnalysis: result,
+              analysisStatus: SkinAnalysisStatus.ready,
+            );
+          });
+        },
+      ),
+    );
+  }
+
+  void _kombinLokasyonAc() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => KombinLokasyonSayfasi(
+        state: _durum,
+        initialOutfit: _selectedOutfit,
+        initialLocation: _selectedLocation,
+        shoppingList: _shoppingList,
+        onContextSelected: (outfit, location) {
+          setState(() {
+            _selectedOutfit = outfit;
+            _selectedLocation = location;
+          });
+        },
+        onApplyPlan: (plan, outfit, location) {
+          setState(() {
+            _selectedOutfit = outfit;
+            _selectedLocation = location;
+            _durum = plan.recommendedState.copyWith(
+              faceDetected: _durum.faceDetected,
+              showFaceGuides: _durum.showFaceGuides,
+              showRoiOverlay: _durum.showRoiOverlay,
+              lightingMode: _durum.lightingMode,
+              faceShapeResult: _durum.faceShapeResult,
+              faceExpression: _durum.faceExpression,
+              detectedOutfit: _durum.detectedOutfit,
+            );
+          });
+        },
+      ),
+    );
+  }
+
+  void _magazaEslesmeAc(
+    MakeupCategory category,
+    Color color,
+    String shadeName,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => MagazaEslesmeSayfasi(
+        state: _durum,
+        focusCategory: category,
+        focusColor: color,
+        focusShadeName: shadeName,
+      ),
+    );
+  }
+
+  void _alisverisListesiniAc() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AlisverisListesiEkrani(
+          controller: _shoppingList,
+          onKameradaDene: (yeniDurum) {
+            setState(() {
+              _durum = yeniDurum.copyWith(
+                skinToneLabel: _durum.skinToneLabel,
+                skinAnalysis: _durum.skinAnalysis,
+                analysisStatus: _durum.analysisStatus,
+                faceDetected: _durum.faceDetected,
+              );
+            });
+            Navigator.of(context).pop();
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kameraKatmani = widget.kameraOnizleme ??
+        AndroidKameraOnizleme(
+          makeupState: _durum,
+          useFrontCamera: _useFrontCamera,
+          onFaceDetectionChanged: (detected) {
+            if (!mounted) return;
+            setState(() {
+              _durum = _durum.copyWith(
+                faceDetected: detected,
+                skinToneLabel: detected
+                    ? _durum.skinToneLabel
+                    : 'Cilt tonu bekleniyor',
+                analysisStatus: detected
+                    ? _durum.analysisStatus
+                    : SkinAnalysisStatus.idle,
+              );
+            });
+          },
+          onSkinToneUpdated: (status, label, result) {
+            if (!mounted) return;
+            setState(() {
+              _durum = _durum.copyWith(
+                analysisStatus: status,
+                skinToneLabel: label,
+                skinAnalysis: result ?? _durum.skinAnalysis,
+              );
+            });
+          },
+          onFaceShapeUpdated: (shapeResult) {
+            if (!mounted) return;
+            if (_durum.faceShapeResult?.shape == shapeResult.shape &&
+                _durum.faceShapeResult?.confidencePercent ==
+                    shapeResult.confidencePercent) {
+              return;
+            }
+            setState(() {
+              _durum = _durum.copyWith(faceShapeResult: shapeResult);
+            });
+          },
+          onExpressionUpdated: (expression) {
+            if (!mounted) return;
+            setState(() {
+              _durum = _durum.copyWith(faceExpression: expression);
+            });
+          },
+          onOutfitColorDetected: (outfitResult) {
+            if (!mounted) return;
+            if (_durum.detectedOutfit?.matchedOption.id ==
+                    outfitResult.matchedOption.id &&
+                _durum.detectedOutfit?.confidencePercent ==
+                    outfitResult.confidencePercent) {
+              return;
+            }
+            setState(() {
+              _durum = _durum.copyWith(detectedOutfit: outfitResult);
+            });
+          },
+          onCameraSwitchAvailability: (available) {
+            if (!mounted || _canSwitchCamera == available) return;
+            setState(() {
+              _canSwitchCamera = available;
+            });
+          },
+          telemetryNotifier: _telemetryNotifier,
+          colorScannerActive: _showColorScanner,
+          centerSampledColorNotifier: _scannedColorNotifier,
+        );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          Positioned.fill(child: kameraKatmani),
+          if (!_durum.showOriginal &&
+              _durum.lightingMode != LightingMode.natural)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: _OrtamIsigiAtmosferi(mode: _durum.lightingMode),
+              ),
+            ),
+          if (_durum.splitCompareMode && !_durum.showOriginal)
+            Positioned.fill(
+              child: BolunmusKarsilastirmaCizgisi(
+                position: _durum.splitPosition,
+                onPositionChanged: _onSplitPositionChanged,
+              ),
+            ),
+          if (widget.kameraOnizleme == null &&
+              !_durum.faceDetected &&
+              !_showColorScanner)
+            IgnorePointer(
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: const Text(
+                    'Yüzünüzü kameraya doğrultun',
+                    style: TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                ),
+              ),
+            ),
+          if (_showColorScanner)
+            Positioned.fill(
+              child: RenkTarayiciKatmani(
+                sampledColorListenable: _scannedColorNotifier,
+                initialCategory: _durum.selectedCategory,
+                onTryColorOnFace: _onApplyScannedColor,
+                onOpenStoreMatches: _magazaEslesmeAc,
+                onClose: _onToggleColorScanner,
+              ),
+            ),
+          Align(
+            alignment: Alignment.topCenter,
+            child: AnimatedBuilder(
+              animation: _shoppingList,
+              builder: (context, _) => UstBilgiCubugu(
+                state: _durum,
+                onToggleOriginal: _onToggleOriginal,
+                onToggleSplitCompare: _onToggleSplitCompare,
+                onToggleGuides: _onToggleGuides,
+                onTapSkinTone: _ciltTonuOnerisiniAc,
+                onTapStyleContext: _kombinLokasyonAc,
+                hasActiveStyleContext:
+                    _selectedOutfit != null || _selectedLocation != null,
+                onTapShoppingList: _alisverisListesiniAc,
+                shoppingListCount: _shoppingList.count,
+                onTapFaceShape: _yuzSekliRehberiniAc,
+                onTapMeshExpression: _meshMimikAc,
+                onTapPsganTransfer: _psganTransferAc,
+                onTapAiPipeline: _aiPipelineAc,
+                hasActivePsganTransfer: _activePsganStyle != null,
+                showLightingBar: _showLightingBar,
+                onToggleLightingBar: _onToggleLightingBar,
+                onSelectLightingMode: _onSelectLightingMode,
+                onToggleAutoLightCalibration: _onToggleAutoLightCalibration,
+                showTelemetryBar: _showTelemetryBar,
+                onToggleTelemetryBar: _onToggleTelemetryBar,
+                telemetryListenable: _telemetryNotifier,
+                showColorScanner: _showColorScanner,
+                onToggleColorScanner: _onToggleColorScanner,
+                onSwitchCamera: _canSwitchCamera ? _onSwitchCamera : null,
+                onBack: Navigator.of(context).canPop()
+                    ? () => Navigator.of(context).pop()
+                    : null,
+              ),
+            ),
+          ),
+          if (!_showColorScanner)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: MakyajKontrolPaneli(
+                state: _durum,
+                onCategorySelected: _onCategorySelected,
+                onIntensityChanged: _onIntensityChanged,
+                onColorSelected: _onColorSelected,
+                onPresetSelected: _onPresetSelected,
+                onTextureSelected: _onTextureSelected,
+                onOpenStoreMatch: _magazaEslesmeAc,
+                onClearAll: _onClearAll,
+                activeOutfit: _selectedOutfit,
+                activeLocation: _selectedLocation,
+                shoppingList: _shoppingList,
+              ),
+            ),
+        ],
+      ),
+      ),
+    );
+  }
+}
+
+/// Seçili ortam ışığı moduna (Gün Işığı / Ofis / Akşam / Gece Flaş) göre
+/// tüm sahneye hafif atmosferik renk sıcaklığı ve vinyet uygulayan katman.
+class _OrtamIsigiAtmosferi extends StatelessWidget {
+  final LightingMode mode;
+
+  const _OrtamIsigiAtmosferi({required this.mode});
+
+  @override
+  Widget build(BuildContext context) {
+    final vignette = mode.vignetteStrength;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(color: mode.overlayTint),
+        if (vignette > 0)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(0.0, -0.08),
+                radius: mode == LightingMode.nightFlash ? 0.78 : 0.92,
+                colors: [
+                  mode == LightingMode.nightFlash
+                      ? Colors.white.withValues(alpha: 0.12)
+                      : Colors.transparent,
+                  Colors.transparent,
+                  Colors.black.withValues(alpha: vignette),
+                ],
+                stops: const [0.0, 0.52, 1.0],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

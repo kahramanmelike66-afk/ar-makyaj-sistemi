@@ -1,0 +1,23 @@
+﻿# Ortak
+.DS_Store
+Thumbs.db
+.env
+.env.local
+
+# Flutter / Android (frontend)
+**/build/
+**/.dart_tool/
+**/.idea/
+**/*.iml
+**/local.properties
+**/*.apk
+**/*.aab
+**/.flutter-plugins-dependencies
+**/android/.gradle/
+
+# Backend (Python / Node.js)
+**/__pycache__/
+**/*.pyc
+**/venv/
+**/.venv/
+**/node_modules/
