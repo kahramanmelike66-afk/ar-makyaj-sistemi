@@ -1,0 +1,14 @@
+{
+  "kaynak_dosya": "C:\\Users\\LENOVO\\Desktop\\makyaj_ai_projesi\\yuz.jpg",
+  "alt_ton": "soguk",
+  "lab_degerleri": {
+    "L": 118.6,
+    "a": 15.8,
+    "b": 2.3
+  },
+  "onerilen_tonlar": [
+    "mürdüm",
+    "soğuk pembe",
+    "gül kurusu"
+  ]
+}
