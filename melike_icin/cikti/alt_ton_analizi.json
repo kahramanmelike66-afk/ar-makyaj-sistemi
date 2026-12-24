@@ -1,0 +1,15 @@
+{
+  "kaynak_dosya": "cikti\\cilt_analizi.json",
+  "yuz_ici_ortalama_rgb": [
+    120.8,
+    72.9,
+    92.9
+  ],
+  "r_eksi_b": 27.9,
+  "tahmini_alt_ton": "warm",
+  "onerilen_tonlar": [
+    "şeftali",
+    "sıcak mercan",
+    "altın bronz"
+  ]
+}

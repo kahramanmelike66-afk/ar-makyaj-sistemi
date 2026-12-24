@@ -1,0 +1,70 @@
+{
+  "olusturulma_zamani": "2026-12-23T14:03:03",
+  "kaynak_gorsel": "veri\\yuz.jpg",
+  "yuz_kutusu": [
+    103,
+    47,
+    117,
+    117
+  ],
+  "ortalama_rgb": {
+    "r": 132,
+    "g": 96,
+    "b": 103
+  },
+  "roi_bolgeleri": {
+    "alin": {
+      "rgb": [
+        114,
+        86,
+        92
+      ],
+      "roi": [
+        142,
+        63,
+        180,
+        79
+      ]
+    },
+    "sol_yanak": {
+      "rgb": [
+        147,
+        105,
+        110
+      ],
+      "roi": [
+        121,
+        105,
+        145,
+        128
+      ]
+    },
+    "sag_yanak": {
+      "rgb": [
+        134,
+        97,
+        108
+      ],
+      "roi": [
+        177,
+        105,
+        201,
+        128
+      ]
+    }
+  },
+  "alt_ton": "sıcak (önerilen tonlardan)",
+  "onerilen_tonlar": [
+    "şeftali",
+    "sıcak mercan",
+    "altın bronz"
+  ],
+  "dosyalar": {
+    "cilt_roi": "cikti\\cilt_roi.jpg",
+    "onizleme_transfer": "cikti\\onizleme_transfer.jpg",
+    "karsilastirma": "cikti\\karsilastirma.jpg",
+    "renk_paleti": "cikti\\renk_paleti.jpg",
+    "cilt_analizi_json": "cikti\\cilt_analizi.json",
+    "alt_ton_analizi_json": "cikti\\alt_ton_analizi.json"
+  }
+}
