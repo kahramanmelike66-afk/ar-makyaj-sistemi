@@ -51,10 +51,38 @@ void main() {
       final cleared = presetApplied.clearAllMakeup();
 
       expect(cleared.lipColor, isNull);
+      expect(cleared.lipLinerColor, isNull);
       expect(cleared.blushColor, isNull);
+      expect(cleared.contourColor, isNull);
       expect(cleared.eyeshadowColor, isNull);
       expect(cleared.selectedPresetId, isNull);
       expect(cleared.hasAnyMakeup, isFalse);
+    });
+
+    test('Kontür ve Dudak Kalemi renk ve yoğunluk güncellemeleri doğru çalışır',
+        () {
+      const initial = MakeupState();
+      final withContour = initial
+          .copyWith(selectedCategory: MakeupCategory.contour)
+          .withCategoryColor(
+            MakeupCategory.contour,
+            MakeupCatalog.contourColors.first.color,
+          )
+          .withActiveIntensity(0.66);
+      expect(withContour.contourColor, MakeupCatalog.contourColors.first.color);
+      expect(withContour.contourIntensity, closeTo(0.66, 0.001));
+      expect(withContour.effectiveContourIntensity, closeTo(0.66, 0.001));
+
+      final withLiner = withContour
+          .copyWith(selectedCategory: MakeupCategory.lipLiner)
+          .withCategoryColor(
+            MakeupCategory.lipLiner,
+            MakeupCatalog.lipLinerColors[2].color,
+          )
+          .withActiveIntensity(0.72);
+      expect(withLiner.lipLinerColor, MakeupCatalog.lipLinerColors[2].color);
+      expect(withLiner.lipLinerIntensity, closeTo(0.72, 0.001));
+      expect(withLiner.effectiveLipLinerIntensity, closeTo(0.72, 0.001));
     });
   });
 }

@@ -252,6 +252,44 @@ class SkinToneAnalyzer {
     );
   }
 
+  /// Python backend'den (`POST /api/analyze-cielab-base64`) dönen CIE L*a*b*
+  /// ve alt ton bilgisini tam bir [SkinToneResult] nesnesine dönüştürür.
+  static SkinToneResult fromBackendLab({
+    required LabColor lab,
+    required String backendUndertone,
+  }) {
+    final srgb = ColorCalibrationService.labToSrgb(lab);
+    final base = classifyRgb(srgb.r * 255.0, srgb.g * 255.0, srgb.b * 255.0);
+    final normalized = backendUndertone.toLowerCase();
+    final String? overrideUndertone = switch (normalized) {
+      'soguk' || 'soğuk' => 'Soğuk Alt Ton',
+      'sicak' || 'sıcak' => 'Sıcak Alt Ton',
+      'notr' || 'nötr' => 'Nötr Alt Ton',
+      'zeytin' => 'Zeytin Alt Ton',
+      _ => null,
+    };
+    if (overrideUndertone == null) return base;
+
+    final seasonal = SeasonalColorAnalyzer.classify(
+      lab: lab,
+      undertone: overrideUndertone,
+      luminance: base.averageLuminance,
+    );
+    return SkinToneResult(
+      toneDepth: base.toneDepth,
+      undertone: overrideUndertone,
+      seasonType: seasonal.displayTitle,
+      averageLuminance: base.averageLuminance,
+      averageSkinColor: base.averageSkinColor,
+      labColor: lab,
+      itaAngle: base.itaAngle,
+      warmthScore: base.warmthScore,
+      lightingQuality: base.lightingQuality,
+      matchedSeason: seasonal,
+      healthReport: base.healthReport,
+    );
+  }
+
   /// Demo veya manuel test için etiket üzerinden örnek bir [SkinToneResult] üretir.
   static SkinToneResult sampleForLabel(String label) {
     final lower = label.toLowerCase();

@@ -91,12 +91,16 @@ class MakeupCompatibilityService {
         return MakeupCatalog.foundationColors;
       case MakeupCategory.concealer:
         return MakeupCatalog.concealerColors;
+      case MakeupCategory.contour:
+        return MakeupCatalog.contourColors;
       case MakeupCategory.eyebrow:
         return MakeupCatalog.eyebrowColors;
       case MakeupCategory.eyeshadow:
         return MakeupCatalog.eyeshadowColors;
       case MakeupCategory.blush:
         return MakeupCatalog.blushColors;
+      case MakeupCategory.lipLiner:
+        return MakeupCatalog.lipLinerColors;
       case MakeupCategory.lip:
         return MakeupCatalog.lipColors;
       case MakeupCategory.preset:

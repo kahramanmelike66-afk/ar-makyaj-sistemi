@@ -1,9 +1,11 @@
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/makeup_category.dart';
 import '../models/makeup_palette.dart';
 import '../models/makeup_state.dart';
 import '../models/seasonal_color_profile.dart';
+import '../services/backend_api_service.dart';
 import '../services/personal_report_exporter.dart';
 import '../services/skin_tone_analyzer.dart';
 import '../services/skin_tone_recommender.dart';
@@ -32,6 +34,9 @@ class CiltTonuOneriSayfasi extends StatefulWidget {
 class _CiltTonuOneriSayfasiState extends State<CiltTonuOneriSayfasi> {
   late String _aktifEtiket;
   SkinToneResult? _aktifSonuc;
+  bool _isAnalyzingPhoto = false;
+  String? _backendAnalysisBadge;
+  final ImagePicker _picker = ImagePicker();
 
   static const List<String> _ornekTonlar = [
     'Açık Ten · Soğuk Alt Ton',
@@ -45,6 +50,73 @@ class _CiltTonuOneriSayfasiState extends State<CiltTonuOneriSayfasi> {
     super.initState();
     _aktifEtiket = widget.state.skinToneLabel;
     _aktifSonuc = widget.state.skinAnalysis;
+  }
+
+  Future<void> _analyzePhotoWithBackend() async {
+    if (_isAnalyzingPhoto) return;
+    setState(() => _isAnalyzingPhoto = true);
+    try {
+      final picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 960,
+        maxHeight: 960,
+        imageQuality: 88,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      final res = await BackendApiService.analyzeCielabBase64(
+        imageBytes: bytes,
+        includeMesh: true,
+      );
+      if (!mounted) return;
+      if (!res.ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Fotoğrafta yeterli cilt bölgesi algılanamadı.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      final lab = res.afterLab ?? res.beforeLab;
+      if (lab == null) return;
+      final analyzed = SkinToneAnalyzer.fromBackendLab(
+        lab: lab,
+        backendUndertone: res.undertone,
+      );
+      final badge = res.fromLiveBackend
+          ? (res.meshPointCount > 0
+              ? 'Python Backend Canlı · ${res.meshPointCount} Mesh Noktası'
+              : 'Python Backend Canlı · OpenCV CIE L*a*b*')
+          : 'Yerel CIE L*a*b* Yedek (Sunucu Kapalı)';
+
+      setState(() {
+        _aktifEtiket = analyzed.displayLabel;
+        _aktifSonuc = analyzed;
+        _backendAnalysisBadge = badge;
+      });
+      widget.onSelectDemoTone?.call(analyzed.displayLabel, analyzed);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$badge: ${analyzed.displayLabel}'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Fotoğraf seçilemedi veya analiz tamamlanamadı.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isAnalyzingPhoto = false);
+      }
+    }
   }
 
   @override
@@ -189,11 +261,25 @@ class _CiltTonuOneriSayfasiState extends State<CiltTonuOneriSayfasi> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        Text(
-                          canliVeriVar ? 'Canlı 4-Bölge Ölçümü' : 'Örnek Profil',
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontSize: 11,
+                        Flexible(
+                          child: Text(
+                            _backendAnalysisBadge ??
+                                (canliVeriVar
+                                    ? 'Canlı 4-Bölge Ölçümü'
+                                    : 'Örnek Profil'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _backendAnalysisBadge != null
+                                  ? (_backendAnalysisBadge!.contains('Canlı')
+                                      ? Colors.greenAccent
+                                      : Colors.amberAccent)
+                                  : Colors.white54,
+                              fontSize: 10.5,
+                              fontWeight: _backendAnalysisBadge != null
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                            ),
                           ),
                         ),
                       ],
@@ -221,6 +307,43 @@ class _CiltTonuOneriSayfasiState extends State<CiltTonuOneriSayfasi> {
                           value: '${sonuc.itaAngle.round()}°',
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.roseGold,
+                          side: BorderSide(
+                            color: AppTheme.roseGold.withValues(alpha: 0.45),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed:
+                            _isAnalyzingPhoto ? null : _analyzePhotoWithBackend,
+                        icon: _isAnalyzingPhoto
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppTheme.roseGold,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.photo_camera_back_outlined,
+                                size: 17,
+                              ),
+                        label: Text(
+                          _isAnalyzingPhoto
+                              ? 'CIE L*a*b* Analiz Ediliyor...'
+                              : 'Fotoğrafla Python CIE L*a*b* Analizi',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),

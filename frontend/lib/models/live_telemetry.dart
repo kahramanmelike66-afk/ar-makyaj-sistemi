@@ -44,9 +44,11 @@ class LiveTelemetryCalculator {
     final color = switch (activeCategory) {
       MakeupCategory.foundation => state.foundationColor,
       MakeupCategory.concealer => state.concealerColor,
+      MakeupCategory.contour => state.contourColor,
       MakeupCategory.eyebrow => state.eyebrowColor,
       MakeupCategory.eyeshadow => state.eyeshadowColor,
       MakeupCategory.blush => state.blushColor,
+      MakeupCategory.lipLiner => state.lipLinerColor,
       MakeupCategory.lip || MakeupCategory.preset => state.lipColor,
     } ?? state.lipColor;
     if (color == null) {

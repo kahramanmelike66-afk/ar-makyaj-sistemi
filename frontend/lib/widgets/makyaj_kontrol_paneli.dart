@@ -47,12 +47,16 @@ class MakyajKontrolPaneli extends StatelessWidget {
         return state.foundationColor;
       case MakeupCategory.concealer:
         return state.concealerColor;
+      case MakeupCategory.contour:
+        return state.contourColor;
       case MakeupCategory.eyebrow:
         return state.eyebrowColor;
       case MakeupCategory.eyeshadow:
         return state.eyeshadowColor;
       case MakeupCategory.blush:
         return state.blushColor;
+      case MakeupCategory.lipLiner:
+        return state.lipLinerColor;
       case MakeupCategory.lip:
         return state.lipColor;
       case MakeupCategory.preset:
@@ -66,12 +70,16 @@ class MakyajKontrolPaneli extends StatelessWidget {
         return MakeupCatalog.foundationColors;
       case MakeupCategory.concealer:
         return MakeupCatalog.concealerColors;
+      case MakeupCategory.contour:
+        return MakeupCatalog.contourColors;
       case MakeupCategory.eyebrow:
         return MakeupCatalog.eyebrowColors;
       case MakeupCategory.eyeshadow:
         return MakeupCatalog.eyeshadowColors;
       case MakeupCategory.blush:
         return MakeupCatalog.blushColors;
+      case MakeupCategory.lipLiner:
+        return MakeupCatalog.lipLinerColors;
       case MakeupCategory.lip:
         return MakeupCatalog.lipColors;
       case MakeupCategory.preset:
@@ -87,6 +95,9 @@ class MakyajKontrolPaneli extends StatelessWidget {
       case MakeupCategory.concealer:
         return state.concealerColor != null &&
             state.effectiveConcealerIntensity > 0;
+      case MakeupCategory.contour:
+        return state.contourColor != null &&
+            state.effectiveContourIntensity > 0;
       case MakeupCategory.eyebrow:
         return state.eyebrowColor != null &&
             state.effectiveEyebrowIntensity > 0;
@@ -95,6 +106,9 @@ class MakyajKontrolPaneli extends StatelessWidget {
             state.effectiveEyeshadowIntensity > 0;
       case MakeupCategory.blush:
         return state.blushColor != null && state.effectiveBlushIntensity > 0;
+      case MakeupCategory.lipLiner:
+        return state.lipLinerColor != null &&
+            state.effectiveLipLinerIntensity > 0;
       case MakeupCategory.lip:
         return state.lipColor != null && state.effectiveLipIntensity > 0;
       case MakeupCategory.preset:

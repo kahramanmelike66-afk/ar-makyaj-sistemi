@@ -61,7 +61,26 @@ void main() {
     expect(find.text('Öncesi'), findsOneWidget);
     expect(find.text('Fondöten'), findsOneWidget);
     expect(find.text('Kapatıcı'), findsOneWidget);
+    expect(find.text('Kontür'), findsOneWidget);
     expect(find.text('Kaş'), findsOneWidget);
+
+    // Yatay kategori çubuğunu kaydırıp Dudak Kalemi çipini doğrula
+    final horizontalScrollables = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Dudak Kalemi'),
+      160,
+      scrollable: horizontalScrollables.last,
+    );
+    expect(find.text('Dudak Kalemi'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Fondöten'),
+      -160,
+      scrollable: horizontalScrollables.last,
+    );
+    await tester.ensureVisible(find.text('Fondöten'));
+    await tester.pumpAndSettle();
 
     // Fondöten seçimi
     await tester.tap(find.text('Fondöten'));
@@ -84,6 +103,7 @@ void main() {
     await tester.tap(find.text('Cilt tonu bekleniyor'));
     await tester.pumpAndSettle();
     expect(find.text('Cilt Tonu Analizi & Öneri'), findsOneWidget);
+    expect(find.text('Fotoğrafla Python CIE L*a*b* Analizi'), findsOneWidget);
     expect(find.textContaining('12 Mevsim Armocromia:'), findsOneWidget);
     expect(find.textContaining('AI Cilt Sağlığı:'), findsOneWidget);
     expect(find.textContaining('Kişisel Analiz Raporu'), findsOneWidget);
@@ -96,7 +116,13 @@ void main() {
 
     // Ruj kategorisine geç -> Canlı uyum rozeti, Doku Kontrolü (Mat/Parlak) ve Ekle
     final rujTab = find.text('Ruj');
+    await tester.scrollUntilVisible(
+      rujTab,
+      160,
+      scrollable: horizontalScrollables.last,
+    );
     await tester.ensureVisible(rujTab);
+    await tester.pumpAndSettle();
     await tester.tap(rujTab);
     await tester.pumpAndSettle();
     expect(find.text('Doku:'), findsOneWidget);
@@ -233,7 +259,7 @@ void main() {
     expect(find.text('Temizle'), findsNothing);
   });
 
-  testWidgets('MakeupOverlayPainter tüm 7 katmanı yüz geometrisi ile hatasız çizer',
+  testWidgets('MakeupOverlayPainter tüm 8 katmanı (Kontür ve Dudak Kalemi dahil) hatasız çizer',
       (WidgetTester tester) async {
     const geometry = FaceMakeupGeometry(
       imageSize: Size(300, 400),

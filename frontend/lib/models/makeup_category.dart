@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 enum MakeupCategory {
   foundation,
   concealer,
+  contour,
   eyebrow,
   eyeshadow,
   blush,
+  lipLiner,
   lip,
   preset;
 
@@ -17,12 +19,16 @@ enum MakeupCategory {
         return 'Fondöten';
       case MakeupCategory.concealer:
         return 'Kapatıcı';
+      case MakeupCategory.contour:
+        return 'Kontür';
       case MakeupCategory.eyebrow:
         return 'Kaş';
       case MakeupCategory.eyeshadow:
         return 'Göz Farı';
       case MakeupCategory.blush:
         return 'Allık';
+      case MakeupCategory.lipLiner:
+        return 'Dudak Kalemi';
       case MakeupCategory.lip:
         return 'Ruj';
       case MakeupCategory.preset:
@@ -37,12 +43,16 @@ enum MakeupCategory {
         return Icons.face_rounded;
       case MakeupCategory.concealer:
         return Icons.wb_sunny_outlined;
+      case MakeupCategory.contour:
+        return Icons.architecture_rounded;
       case MakeupCategory.eyebrow:
         return Icons.brush_rounded;
       case MakeupCategory.eyeshadow:
         return Icons.visibility_outlined;
       case MakeupCategory.blush:
         return Icons.blur_on_rounded;
+      case MakeupCategory.lipLiner:
+        return Icons.edit_outlined;
       case MakeupCategory.lip:
         return Icons.face_retouching_natural;
       case MakeupCategory.preset:

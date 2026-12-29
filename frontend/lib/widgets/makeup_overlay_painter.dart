@@ -144,6 +144,33 @@ class MakeupOverlayPainter extends CustomPainter {
       );
     }
 
+    // 2.5. Kontür / Bronzer (elmacık altı ve şakak boyutlandırma — 3D yaw uyumlu)
+    if (state.contourColor != null && state.effectiveContourIntensity > 0) {
+      final calibrated = ColorCalibrationService.applyLightingSimulation(
+        ColorCalibrationService.calibrateCosmeticColor(
+          pigment: state.contourColor!,
+          ambientSkinColor: skinColor,
+          maxChroma: 20.0,
+          ambientLightWeight: 0.40,
+          warmthAdaptation: 0.28,
+          skinTransmittance: 0.46,
+          autoLightCalibration: state.autoLightCalibration,
+        ),
+        state.lightingMode,
+      );
+      _drawContour(
+        canvas: canvas,
+        size: size,
+        face: face,
+        color: calibrated,
+        intensity: state.effectiveContourIntensity * visGlobal,
+        faceWidth: faceWidth,
+        rollRad: rollRad,
+        yawDeg: yawDeg,
+        yawCos: yawCos,
+      );
+    }
+
     // 3. Allık (yarı saydam pudra deri-pigment füzyonu + yüz şekli + doku kontrolü)
     if (state.blushColor != null && state.effectiveBlushIntensity > 0) {
       final calibrated = ColorCalibrationService.applyLightingSimulation(
@@ -224,7 +251,7 @@ class MakeupOverlayPainter extends CustomPainter {
       canvas.restore();
     }
 
-    // 6. Ruj (dudak dokusuyla optik bütünleşen Pointer-gamut + Mat/Parlak/Simli)
+    // 6. Ruj (dudak dokusuyla optik bütünleşen Pointer-gamut + Mat/Parlak)
     if (state.lipColor != null && state.effectiveLipIntensity > 0) {
       final calibrated = ColorCalibrationService.applyLightingSimulation(
         ColorCalibrationService.calibrateCosmeticColor(
@@ -244,6 +271,30 @@ class MakeupOverlayPainter extends CustomPainter {
         face: face,
         color: calibrated,
         intensity: state.effectiveLipIntensity * visGlobal,
+        faceWidth: faceWidth,
+      );
+    }
+
+    // 7. Dudak Kalemi / Ombré Dudak Çerçevesi (rujla yumuşak geçiş + diş maskeli)
+    if (state.lipLinerColor != null && state.effectiveLipLinerIntensity > 0) {
+      final calibrated = ColorCalibrationService.applyLightingSimulation(
+        ColorCalibrationService.calibrateCosmeticColor(
+          pigment: state.lipLinerColor!,
+          ambientSkinColor: skinColor,
+          maxChroma: 32.0,
+          ambientLightWeight: 0.36,
+          warmthAdaptation: 0.24,
+          skinTransmittance: 0.22,
+          autoLightCalibration: state.autoLightCalibration,
+        ),
+        state.lightingMode,
+      );
+      _drawLipLiner(
+        canvas: canvas,
+        size: size,
+        face: face,
+        color: calibrated,
+        intensity: state.effectiveLipLinerIntensity * visGlobal,
         faceWidth: faceWidth,
       );
     }
@@ -357,6 +408,91 @@ class MakeupOverlayPainter extends CustomPainter {
 
     drawUnderEye(face.leftEye, true);
     drawUnderEye(face.rightEye, false);
+  }
+
+  // --- 2.5. KONTÜR / BRONZER (ELMACIK ALTI & ŞAKAK BOYUTLANDIRMA) ---
+  void _drawContour({
+    required Canvas canvas,
+    required Size size,
+    required FaceMakeupGeometry face,
+    required Color color,
+    required double intensity,
+    required double faceWidth,
+    required double rollRad,
+    required double yawDeg,
+    required double yawCos,
+  }) {
+    final blurSigma = (faceWidth * 0.068).clamp(9.0, 28.0);
+    final sign = face.isMirrored ? -1.0 : 1.0;
+
+    void drawCheekHollow(Offset? rawCheekCenter, bool isLeft) {
+      if (rawCheekCenter == null) return;
+      final vis = _sideVisibility(isLeftSide: isLeft, yawDeg: yawDeg);
+      final mapped = face.mapPointToCanvas(rawCheekCenter, size);
+      final outerSign = (isLeft ? -1.0 : 1.0) * sign;
+
+      // Elmacık kemiğinin hafif altında ve dışa/şakağa doğru diyagonal gölge
+      final center = Offset(
+        mapped.dx + outerSign * faceWidth * 0.08,
+        mapped.dy + faceWidth * 0.085,
+      );
+      final rx = (faceWidth * 0.20 * (0.58 + 0.42 * vis * yawCos)).clamp(16.0, 108.0);
+      final ry = (faceWidth * 0.085).clamp(9.0, 44.0);
+      final tilt = (isLeft ? -0.44 : 0.44) * sign;
+
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(tilt + rollRad);
+
+      final rect =
+          Rect.fromCenter(center: Offset.zero, width: rx * 2, height: ry * 2);
+      final alpha = ((0.14 + 0.34 * intensity) * vis).clamp(0.0, 0.48);
+      final paint = Paint()
+        ..shader = RadialGradient(
+          colors: [
+            color.withValues(alpha: alpha),
+            color.withValues(alpha: alpha * 0.40),
+            color.withValues(alpha: 0.0),
+          ],
+          stops: const [0.0, 0.56, 1.0],
+        ).createShader(rect)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blurSigma);
+      canvas.drawOval(rect, paint);
+      canvas.restore();
+    }
+
+    drawCheekHollow(face.leftCheekCenter, true);
+    drawCheekHollow(face.rightCheekCenter, false);
+
+    // Hafif şakak / saç çizgisi bronzer yumuşatması (yüz ovaliyle kırpılıdır)
+    final box = face.boundingBox;
+    if (box.width > 1 && box.height > 1) {
+      void drawTemple(double fracX, bool isLeft) {
+        final vis = _sideVisibility(isLeftSide: isLeft, yawDeg: yawDeg);
+        final pt = face.mapPointToCanvas(
+          Offset(box.left + box.width * fracX, box.top + box.height * 0.16),
+          size,
+        );
+        final rx = (faceWidth * 0.18 * (0.65 + 0.35 * vis)).clamp(14.0, 90.0);
+        final ry = (faceWidth * 0.11).clamp(10.0, 56.0);
+        final rect =
+            Rect.fromCenter(center: pt, width: rx * 2, height: ry * 2);
+        final alpha = ((0.08 + 0.20 * intensity) * vis).clamp(0.0, 0.28);
+        final paint = Paint()
+          ..shader = RadialGradient(
+            colors: [
+              color.withValues(alpha: alpha),
+              color.withValues(alpha: 0.0),
+            ],
+            stops: const [0.0, 1.0],
+          ).createShader(rect)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, blurSigma * 1.15);
+        canvas.drawOval(rect, paint);
+      }
+
+      drawTemple(0.14, true);
+      drawTemple(0.86, false);
+    }
   }
 
   // --- 3. ALLIK (YÜZ ŞEKLİNE GÖRE OTOMATİK KONUMLANDIRILMIŞ) ---
@@ -688,6 +824,86 @@ class MakeupOverlayPainter extends CustomPainter {
         yawDeg: face.headYawDeg,
       );
     }
+
+    if (maskOpenMouth) {
+      canvas.restore();
+    }
+  }
+
+  // --- 7. DUDAK KALEMİ / OMBRÉ ÇERÇEVE (DİŞ MASKELİ, ÇİFT KATMAN YUMUŞAK + NET) ---
+  void _drawLipLiner({
+    required Canvas canvas,
+    required Size size,
+    required FaceMakeupGeometry face,
+    required Color color,
+    required double intensity,
+    required double faceWidth,
+  }) {
+    if (!face.hasLipContours) return;
+
+    final upperTop = face.mapPointsToCanvas(face.upperLipTop, size);
+    final upperBottom = face.mapPointsToCanvas(face.upperLipBottom, size);
+    final lowerTop = face.mapPointsToCanvas(face.lowerLipTop, size);
+    final lowerBottom = face.mapPointsToCanvas(face.lowerLipBottom, size);
+
+    final yawFactor =
+        math.cos(face.headYawDeg.clamp(-45.0, 45.0) * math.pi / 180.0).clamp(0.55, 1.0);
+    final innerMouthPath = _buildBandPath(upperBottom, lowerTop);
+    final innerMouthHeight = innerMouthPath.getBounds().height;
+    final maskOpenMouth = innerMouthHeight > faceWidth * 0.012;
+
+    if (maskOpenMouth) {
+      canvas.save();
+      final bounds = _boundsOf(<Offset>[...upperTop, ...lowerBottom])
+          .inflate(faceWidth * 0.05 + 8.0);
+      final teethSafeClip = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(bounds)
+        ..addPath(innerMouthPath, Offset.zero);
+      canvas.clipPath(teethSafeClip, doAntiAlias: false);
+    }
+
+    Path smoothOpenCurve(List<Offset> pts) {
+      final path = Path();
+      if (pts.length < 2) return path;
+      path.moveTo(pts.first.dx, pts.first.dy);
+      for (int i = 1; i < pts.length - 1; i++) {
+        final mid = Offset(
+          (pts[i].dx + pts[i + 1].dx) / 2,
+          (pts[i].dy + pts[i + 1].dy) / 2,
+        );
+        path.quadraticBezierTo(pts[i].dx, pts[i].dy, mid.dx, mid.dy);
+      }
+      path.lineTo(pts.last.dx, pts.last.dy);
+      return path;
+    }
+
+    final upperCurve = smoothOpenCurve(upperTop);
+    final lowerCurve = smoothOpenCurve(lowerBottom);
+
+    // 1) İç ombré kaynaştırma şeridi (rujla doğal geçiş sağlar)
+    final blendPaint = Paint()
+      ..color = color.withValues(alpha: (0.14 + 0.24 * intensity).clamp(0.0, 0.38))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (faceWidth * 0.018 * yawFactor).clamp(1.6, 4.6)
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..maskFilter =
+          MaskFilter.blur(BlurStyle.normal, (faceWidth * 0.012).clamp(1.2, 3.0));
+    canvas.drawPath(upperCurve, blendPaint);
+    canvas.drawPath(lowerCurve, blendPaint);
+
+    // 2) Keskin doğal dudak çerçevesi (kalem izi)
+    final linerPaint = Paint()
+      ..color = color.withValues(alpha: (0.28 + 0.44 * intensity).clamp(0.0, 0.72))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (faceWidth * 0.0085 * yawFactor).clamp(0.9, 2.2)
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..maskFilter =
+          MaskFilter.blur(BlurStyle.normal, (faceWidth * 0.004).clamp(0.5, 1.2));
+    canvas.drawPath(upperCurve, linerPaint);
+    canvas.drawPath(lowerCurve, linerPaint);
 
     if (maskOpenMouth) {
       canvas.restore();

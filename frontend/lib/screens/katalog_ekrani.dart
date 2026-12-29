@@ -219,6 +219,21 @@ class _KatalogEkraniState extends State<KatalogEkrani> {
               const SizedBox(height: 16),
 
               _PaletBolumu(
+                baslik: 'Kontür / Bronzer (${MakeupCatalog.contourColors.length} Ton)',
+                renkler: MakeupCatalog.contourColors,
+                onRenkSec: (renk) => widget.onKameradaDene(
+                  MakeupState(
+                    selectedCategory: MakeupCategory.contour,
+                    lipColor: null,
+                    contourColor: renk.color,
+                    contourIntensity: 0.48,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              _PaletBolumu(
                 baslik: 'Kaş (${MakeupCatalog.eyebrowColors.length} Doğal Ton)',
                 renkler: MakeupCatalog.eyebrowColors,
                 onRenkSec: (renk) => widget.onKameradaDene(
@@ -257,6 +272,21 @@ class _KatalogEkraniState extends State<KatalogEkrani> {
                     lipColor: null,
                     blushColor: renk.color,
                     blushIntensity: 0.48,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              _PaletBolumu(
+                baslik: 'Dudak Kalemi (${MakeupCatalog.lipLinerColors.length} Ton)',
+                renkler: MakeupCatalog.lipLinerColors,
+                onRenkSec: (renk) => widget.onKameradaDene(
+                  MakeupState(
+                    selectedCategory: MakeupCategory.lipLiner,
+                    lipColor: null,
+                    lipLinerColor: renk.color,
+                    lipLinerIntensity: 0.58,
                   ),
                 ),
               ),

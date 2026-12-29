@@ -50,9 +50,13 @@ class MakeupPreset {
   final double foundationIntensity;
   final Color? concealerColor;
   final double concealerIntensity;
+  final Color? contourColor;
+  final double contourIntensity;
   final Color? eyebrowColor;
   final double eyebrowIntensity;
 
+  final Color? lipLinerColor;
+  final double lipLinerIntensity;
   final Color lipColor;
   final double lipIntensity;
   final Color blushColor;
@@ -68,8 +72,12 @@ class MakeupPreset {
     this.foundationIntensity = 0.0,
     this.concealerColor,
     this.concealerIntensity = 0.0,
+    this.contourColor,
+    this.contourIntensity = 0.0,
     this.eyebrowColor,
     this.eyebrowIntensity = 0.0,
+    this.lipLinerColor,
+    this.lipLinerIntensity = 0.0,
     required this.lipColor,
     required this.lipIntensity,
     required this.blushColor,
@@ -256,6 +264,74 @@ class MakeupCatalog {
       subtitle: 'Nötr',
       color: Color(0xFF916143),
       finish: MakeupFinish.satin,
+    ),
+  ];
+
+  // --- KONTÜR / BRONZER (8 mat ve saten gölgelendirme tonu) ---
+  static const List<MakeupColorOption> contourColors = [
+    MakeupColorOption(
+      id: 'cnt_01',
+      code: '01',
+      name: 'Açık Küllü',
+      subtitle: 'Soğuk Mat',
+      color: Color(0xFFB39B8B),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'cnt_02',
+      code: '02',
+      name: 'Soğuk Taupe',
+      subtitle: 'Soğuk Mat',
+      color: Color(0xFF9C8373),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'cnt_03',
+      code: '03',
+      name: 'Altın Kum',
+      subtitle: 'Sıcak Saten',
+      color: Color(0xFFB68C68),
+      finish: MakeupFinish.satin,
+    ),
+    MakeupColorOption(
+      id: 'cnt_04',
+      code: '04',
+      name: 'Sıcak Bronz',
+      subtitle: 'Sıcak Mat',
+      color: Color(0xFFA0704E),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'cnt_05',
+      code: '05',
+      name: 'Karamel Kontür',
+      subtitle: 'Nötr Mat',
+      color: Color(0xFF8C6248),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'cnt_06',
+      code: '06',
+      name: 'Tarçın Bronz',
+      subtitle: 'Sıcak Saten',
+      color: Color(0xFF8B583E),
+      finish: MakeupFinish.satin,
+    ),
+    MakeupColorOption(
+      id: 'cnt_07',
+      code: '07',
+      name: 'Derin Kakao',
+      subtitle: 'Nötr Mat',
+      color: Color(0xFF6B4836),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'cnt_08',
+      code: '08',
+      name: 'Espresso Gölge',
+      subtitle: 'Soğuk Mat',
+      color: Color(0xFF4F372C),
+      finish: MakeupFinish.matte,
     ),
   ];
 
@@ -543,6 +619,90 @@ class MakeupCatalog {
     ),
   ];
 
+  // --- DUDAK KALEMİ (10 doğal çerçeve & ombré tonu) ---
+  static const List<MakeupColorOption> lipLinerColors = [
+    MakeupColorOption(
+      id: 'lnr_01',
+      code: '01',
+      name: 'Doğal Nude',
+      subtitle: 'Mat',
+      color: Color(0xFFA8786A),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'lnr_02',
+      code: '02',
+      name: 'Pembe Nude',
+      subtitle: 'Mat',
+      color: Color(0xFFA96973),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'lnr_03',
+      code: '03',
+      name: 'Gül Kurusu',
+      subtitle: 'Mat',
+      color: Color(0xFF934855),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'lnr_04',
+      code: '04',
+      name: 'Tarçın Nude',
+      subtitle: 'Mat',
+      color: Color(0xFF8E5446),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'lnr_05',
+      code: '05',
+      name: 'Sıcak Kahve',
+      subtitle: 'Mat',
+      color: Color(0xFF724638),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'lnr_06',
+      code: '06',
+      name: 'Koyu Mocha',
+      subtitle: 'Mat',
+      color: Color(0xFF5A342B),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'lnr_07',
+      code: '07',
+      name: 'Klasik Kırmızı',
+      subtitle: 'Mat',
+      color: Color(0xFF8E1624),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'lnr_08',
+      code: '08',
+      name: 'Kiremit',
+      subtitle: 'Mat',
+      color: Color(0xFF84352B),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'lnr_09',
+      code: '09',
+      name: 'Mürdüm',
+      subtitle: 'Mat',
+      color: Color(0xFF541C35),
+      finish: MakeupFinish.matte,
+    ),
+    MakeupColorOption(
+      id: 'lnr_10',
+      code: '10',
+      name: 'Kadife Bordo',
+      subtitle: 'Mat',
+      color: Color(0xFF561525),
+      finish: MakeupFinish.matte,
+    ),
+  ];
+
   // --- RUJ (16 gerçek kozmetik ruj tonu) ---
   static const List<MakeupColorOption> lipColors = [
     MakeupColorOption(
@@ -719,8 +879,12 @@ class MakeupCatalog {
       foundationIntensity: 0.45,
       concealerColor: Color(0xFFF5E3D3),
       concealerIntensity: 0.50,
+      contourColor: Color(0xFF8C6248),
+      contourIntensity: 0.42,
       eyebrowColor: Color(0xFF422F26),
       eyebrowIntensity: 0.55,
+      lipLinerColor: Color(0xFF8E1624),
+      lipLinerIntensity: 0.52,
       lipColor: Color(0xFFA81D2C),
       lipIntensity: 0.78,
       blushColor: Color(0xFFC17260),
@@ -770,8 +934,12 @@ class MakeupCatalog {
       foundationIntensity: 0.42,
       concealerColor: Color(0xFFE4C0A2),
       concealerIntensity: 0.45,
+      contourColor: Color(0xFFA0704E),
+      contourIntensity: 0.45,
       eyebrowColor: Color(0xFF5D3F2E),
       eyebrowIntensity: 0.50,
+      lipLinerColor: Color(0xFF5A342B),
+      lipLinerIntensity: 0.50,
       lipColor: Color(0xFF7A4A3E),
       lipIntensity: 0.72,
       blushColor: Color(0xFFC27955),

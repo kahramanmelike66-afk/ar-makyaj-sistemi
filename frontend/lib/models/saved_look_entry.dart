@@ -14,16 +14,20 @@ class SavedLookEntry {
 
   final int? foundationColorValue;
   final int? concealerColorValue;
+  final int? contourColorValue;
   final int? eyebrowColorValue;
   final int? eyeshadowColorValue;
   final int? blushColorValue;
+  final int? lipLinerColorValue;
   final int? lipColorValue;
 
   final double foundationIntensity;
   final double concealerIntensity;
+  final double contourIntensity;
   final double eyebrowIntensity;
   final double eyeshadowIntensity;
   final double blushIntensity;
+  final double lipLinerIntensity;
   final double lipIntensity;
 
   const SavedLookEntry({
@@ -36,15 +40,19 @@ class SavedLookEntry {
     required this.appliedHexCodes,
     this.foundationColorValue,
     this.concealerColorValue,
+    this.contourColorValue,
     this.eyebrowColorValue,
     this.eyeshadowColorValue,
     this.blushColorValue,
+    this.lipLinerColorValue,
     this.lipColorValue,
     this.foundationIntensity = 0.0,
     this.concealerIntensity = 0.0,
+    this.contourIntensity = 0.0,
     this.eyebrowIntensity = 0.0,
     this.eyeshadowIntensity = 0.0,
     this.blushIntensity = 0.0,
+    this.lipLinerIntensity = 0.0,
     this.lipIntensity = 0.0,
   });
 
@@ -62,17 +70,23 @@ class SavedLookEntry {
           foundationColorValue != null ? Color(foundationColorValue!) : null,
       concealerColor:
           concealerColorValue != null ? Color(concealerColorValue!) : null,
+      contourColor:
+          contourColorValue != null ? Color(contourColorValue!) : null,
       eyebrowColor:
           eyebrowColorValue != null ? Color(eyebrowColorValue!) : null,
       eyeshadowColor:
           eyeshadowColorValue != null ? Color(eyeshadowColorValue!) : null,
       blushColor: blushColorValue != null ? Color(blushColorValue!) : null,
+      lipLinerColor:
+          lipLinerColorValue != null ? Color(lipLinerColorValue!) : null,
       lipColor: lipColorValue != null ? Color(lipColorValue!) : null,
       foundationIntensity: foundationIntensity,
       concealerIntensity: concealerIntensity,
+      contourIntensity: contourIntensity,
       eyebrowIntensity: eyebrowIntensity,
       eyeshadowIntensity: eyeshadowIntensity,
       blushIntensity: blushIntensity,
+      lipLinerIntensity: lipLinerIntensity,
       lipIntensity: lipIntensity,
     );
   }
@@ -87,15 +101,19 @@ class SavedLookEntry {
         'appliedHexCodes': appliedHexCodes,
         'foundationColorValue': foundationColorValue,
         'concealerColorValue': concealerColorValue,
+        'contourColorValue': contourColorValue,
         'eyebrowColorValue': eyebrowColorValue,
         'eyeshadowColorValue': eyeshadowColorValue,
         'blushColorValue': blushColorValue,
+        'lipLinerColorValue': lipLinerColorValue,
         'lipColorValue': lipColorValue,
         'foundationIntensity': foundationIntensity,
         'concealerIntensity': concealerIntensity,
+        'contourIntensity': contourIntensity,
         'eyebrowIntensity': eyebrowIntensity,
         'eyeshadowIntensity': eyeshadowIntensity,
         'blushIntensity': blushIntensity,
+        'lipLinerIntensity': lipLinerIntensity,
         'lipIntensity': lipIntensity,
       };
 
@@ -117,18 +135,24 @@ class SavedLookEntry {
       appliedHexCodes: hexMap,
       foundationColorValue: (json['foundationColorValue'] as num?)?.toInt(),
       concealerColorValue: (json['concealerColorValue'] as num?)?.toInt(),
+      contourColorValue: (json['contourColorValue'] as num?)?.toInt(),
       eyebrowColorValue: (json['eyebrowColorValue'] as num?)?.toInt(),
       eyeshadowColorValue: (json['eyeshadowColorValue'] as num?)?.toInt(),
       blushColorValue: (json['blushColorValue'] as num?)?.toInt(),
+      lipLinerColorValue: (json['lipLinerColorValue'] as num?)?.toInt(),
       lipColorValue: (json['lipColorValue'] as num?)?.toInt(),
       foundationIntensity:
           (json['foundationIntensity'] as num?)?.toDouble() ?? 0.0,
       concealerIntensity:
           (json['concealerIntensity'] as num?)?.toDouble() ?? 0.0,
+      contourIntensity:
+          (json['contourIntensity'] as num?)?.toDouble() ?? 0.0,
       eyebrowIntensity: (json['eyebrowIntensity'] as num?)?.toDouble() ?? 0.0,
       eyeshadowIntensity:
           (json['eyeshadowIntensity'] as num?)?.toDouble() ?? 0.0,
       blushIntensity: (json['blushIntensity'] as num?)?.toDouble() ?? 0.0,
+      lipLinerIntensity:
+          (json['lipLinerIntensity'] as num?)?.toDouble() ?? 0.0,
       lipIntensity: (json['lipIntensity'] as num?)?.toDouble() ?? 0.0,
     );
   }

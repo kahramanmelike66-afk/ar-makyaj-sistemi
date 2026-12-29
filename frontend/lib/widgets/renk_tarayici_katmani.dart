@@ -33,7 +33,9 @@ class RenkTarayiciKatmani extends StatefulWidget {
 class _RenkTarayiciKatmaniState extends State<RenkTarayiciKatmani> {
   static const List<MakeupCategory> _scannableCategories = [
     MakeupCategory.lip,
+    MakeupCategory.lipLiner,
     MakeupCategory.blush,
+    MakeupCategory.contour,
     MakeupCategory.eyeshadow,
     MakeupCategory.foundation,
     MakeupCategory.concealer,

@@ -133,6 +133,13 @@ class _AnaEkranState extends State<AnaEkran> {
       hexMap['Fondöten'] =
           StoreProductMatcher.colorToHex(_durum.foundationColor!);
     }
+    if (_durum.contourColor != null && _durum.effectiveContourIntensity > 0) {
+      hexMap['Kontür'] = StoreProductMatcher.colorToHex(_durum.contourColor!);
+    }
+    if (_durum.lipLinerColor != null && _durum.effectiveLipLinerIntensity > 0) {
+      hexMap['Dudak Kalemi'] =
+          StoreProductMatcher.colorToHex(_durum.lipLinerColor!);
+    }
 
     final lookNumber = globalLookbook.count + 1;
     final entry = SavedLookEntry(
@@ -147,15 +154,19 @@ class _AnaEkranState extends State<AnaEkran> {
       appliedHexCodes: hexMap,
       foundationColorValue: _durum.foundationColor?.toARGB32(),
       concealerColorValue: _durum.concealerColor?.toARGB32(),
+      contourColorValue: _durum.contourColor?.toARGB32(),
       eyebrowColorValue: _durum.eyebrowColor?.toARGB32(),
       eyeshadowColorValue: _durum.eyeshadowColor?.toARGB32(),
       blushColorValue: _durum.blushColor?.toARGB32(),
+      lipLinerColorValue: _durum.lipLinerColor?.toARGB32(),
       lipColorValue: _durum.lipColor?.toARGB32(),
       foundationIntensity: _durum.foundationIntensity,
       concealerIntensity: _durum.concealerIntensity,
+      contourIntensity: _durum.contourIntensity,
       eyebrowIntensity: _durum.eyebrowIntensity,
       eyeshadowIntensity: _durum.eyeshadowIntensity,
       blushIntensity: _durum.blushIntensity,
+      lipLinerIntensity: _durum.lipLinerIntensity,
       lipIntensity: _durum.lipIntensity,
     );
     globalLookbook.add(entry);

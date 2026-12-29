@@ -22,17 +22,21 @@ class MakeupState {
   /// Seçili renkler (`null` ise ilgili makyaj katmanı kapalıdır).
   final Color? foundationColor;
   final Color? concealerColor;
+  final Color? contourColor;
   final Color? eyebrowColor;
   final Color? eyeshadowColor;
   final Color? blushColor;
+  final Color? lipLinerColor;
   final Color? lipColor;
 
   /// Her katman için ayrı yoğunluk değerleri (0.0 - 1.0).
   final double foundationIntensity;
   final double concealerIntensity;
+  final double contourIntensity;
   final double eyebrowIntensity;
   final double eyeshadowIntensity;
   final double blushIntensity;
+  final double lipLinerIntensity;
   final double lipIntensity;
 
   /// Hazır stil modunda genel yoğunluk çarpanı (0.0 - 1.0).
@@ -84,15 +88,19 @@ class MakeupState {
     this.selectedCategory = MakeupCategory.lip,
     this.foundationColor,
     this.concealerColor,
+    this.contourColor,
     this.eyebrowColor,
     this.eyeshadowColor,
     this.blushColor,
+    this.lipLinerColor,
     this.lipColor = const Color(0xFFAF5762),
     this.foundationIntensity = 0.40,
     this.concealerIntensity = 0.45,
+    this.contourIntensity = 0.42,
     this.eyebrowIntensity = 0.45,
     this.eyeshadowIntensity = 0.45,
     this.blushIntensity = 0.45,
+    this.lipLinerIntensity = 0.50,
     this.lipIntensity = 0.60,
     this.presetIntensity = 0.75,
     this.selectedPresetId,
@@ -156,12 +164,16 @@ class MakeupState {
         return foundationIntensity;
       case MakeupCategory.concealer:
         return concealerIntensity;
+      case MakeupCategory.contour:
+        return contourIntensity;
       case MakeupCategory.eyebrow:
         return eyebrowIntensity;
       case MakeupCategory.eyeshadow:
         return eyeshadowIntensity;
       case MakeupCategory.blush:
         return blushIntensity;
+      case MakeupCategory.lipLiner:
+        return lipLinerIntensity;
       case MakeupCategory.lip:
         return lipIntensity;
       case MakeupCategory.preset:
@@ -173,9 +185,11 @@ class MakeupState {
   bool get hasAnyMakeup =>
       (foundationColor != null && foundationIntensity > 0) ||
       (concealerColor != null && concealerIntensity > 0) ||
+      (contourColor != null && contourIntensity > 0) ||
       (eyebrowColor != null && eyebrowIntensity > 0) ||
       (eyeshadowColor != null && eyeshadowIntensity > 0) ||
       (blushColor != null && blushIntensity > 0) ||
+      (lipLinerColor != null && lipLinerIntensity > 0) ||
       (lipColor != null && lipIntensity > 0);
 
   /// Seçili kategorideki yoğunluğu günceller.
@@ -186,12 +200,16 @@ class MakeupState {
         return copyWith(foundationIntensity: clamped, clearPreset: true);
       case MakeupCategory.concealer:
         return copyWith(concealerIntensity: clamped, clearPreset: true);
+      case MakeupCategory.contour:
+        return copyWith(contourIntensity: clamped, clearPreset: true);
       case MakeupCategory.eyebrow:
         return copyWith(eyebrowIntensity: clamped, clearPreset: true);
       case MakeupCategory.eyeshadow:
         return copyWith(eyeshadowIntensity: clamped, clearPreset: true);
       case MakeupCategory.blush:
         return copyWith(blushIntensity: clamped, clearPreset: true);
+      case MakeupCategory.lipLiner:
+        return copyWith(lipLinerIntensity: clamped, clearPreset: true);
       case MakeupCategory.lip:
         return copyWith(lipIntensity: clamped, clearPreset: true);
       case MakeupCategory.preset:
@@ -219,6 +237,13 @@ class MakeupState {
           clearPreset: true,
           showOriginal: false,
         );
+      case MakeupCategory.contour:
+        return copyWith(
+          contourColor: color,
+          clearContourColor: color == null,
+          clearPreset: true,
+          showOriginal: false,
+        );
       case MakeupCategory.eyebrow:
         return copyWith(
           eyebrowColor: color,
@@ -237,6 +262,13 @@ class MakeupState {
         return copyWith(
           blushColor: color,
           clearBlushColor: color == null,
+          clearPreset: true,
+          showOriginal: false,
+        );
+      case MakeupCategory.lipLiner:
+        return copyWith(
+          lipLinerColor: color,
+          clearLipLinerColor: color == null,
           clearPreset: true,
           showOriginal: false,
         );
@@ -263,9 +295,15 @@ class MakeupState {
       concealerColor: preset.concealerColor,
       clearConcealerColor: preset.concealerColor == null,
       concealerIntensity: preset.concealerIntensity,
+      contourColor: preset.contourColor,
+      clearContourColor: preset.contourColor == null,
+      contourIntensity: preset.contourIntensity,
       eyebrowColor: preset.eyebrowColor,
       clearEyebrowColor: preset.eyebrowColor == null,
       eyebrowIntensity: preset.eyebrowIntensity,
+      lipLinerColor: preset.lipLinerColor,
+      clearLipLinerColor: preset.lipLinerColor == null,
+      lipLinerIntensity: preset.lipLinerIntensity,
       lipColor: preset.lipColor,
       lipIntensity: preset.lipIntensity,
       blushColor: preset.blushColor,
@@ -282,9 +320,11 @@ class MakeupState {
     return copyWith(
       clearFoundationColor: true,
       clearConcealerColor: true,
+      clearContourColor: true,
       clearEyebrowColor: true,
       clearEyeshadowColor: true,
       clearBlushColor: true,
+      clearLipLinerColor: true,
       clearLipColor: true,
       clearPreset: true,
     );
@@ -296,9 +336,11 @@ class MakeupState {
 
   double get effectiveFoundationIntensity => _effective(foundationIntensity);
   double get effectiveConcealerIntensity => _effective(concealerIntensity);
+  double get effectiveContourIntensity => _effective(contourIntensity);
   double get effectiveEyebrowIntensity => _effective(eyebrowIntensity);
   double get effectiveEyeshadowIntensity => _effective(eyeshadowIntensity);
   double get effectiveBlushIntensity => _effective(blushIntensity);
+  double get effectiveLipLinerIntensity => _effective(lipLinerIntensity);
   double get effectiveLipIntensity => _effective(lipIntensity);
 
   MakeupState copyWith({
@@ -307,19 +349,25 @@ class MakeupState {
     bool clearFoundationColor = false,
     Color? concealerColor,
     bool clearConcealerColor = false,
+    Color? contourColor,
+    bool clearContourColor = false,
     Color? eyebrowColor,
     bool clearEyebrowColor = false,
     Color? eyeshadowColor,
     bool clearEyeshadowColor = false,
     Color? blushColor,
     bool clearBlushColor = false,
+    Color? lipLinerColor,
+    bool clearLipLinerColor = false,
     Color? lipColor,
     bool clearLipColor = false,
     double? foundationIntensity,
     double? concealerIntensity,
+    double? contourIntensity,
     double? eyebrowIntensity,
     double? eyeshadowIntensity,
     double? blushIntensity,
+    double? lipLinerIntensity,
     double? lipIntensity,
     double? presetIntensity,
     String? selectedPresetId,
@@ -353,17 +401,23 @@ class MakeupState {
           : (foundationColor ?? this.foundationColor),
       concealerColor:
           clearConcealerColor ? null : (concealerColor ?? this.concealerColor),
+      contourColor:
+          clearContourColor ? null : (contourColor ?? this.contourColor),
       eyebrowColor:
           clearEyebrowColor ? null : (eyebrowColor ?? this.eyebrowColor),
       eyeshadowColor:
           clearEyeshadowColor ? null : (eyeshadowColor ?? this.eyeshadowColor),
       blushColor: clearBlushColor ? null : (blushColor ?? this.blushColor),
+      lipLinerColor:
+          clearLipLinerColor ? null : (lipLinerColor ?? this.lipLinerColor),
       lipColor: clearLipColor ? null : (lipColor ?? this.lipColor),
       foundationIntensity: foundationIntensity ?? this.foundationIntensity,
       concealerIntensity: concealerIntensity ?? this.concealerIntensity,
+      contourIntensity: contourIntensity ?? this.contourIntensity,
       eyebrowIntensity: eyebrowIntensity ?? this.eyebrowIntensity,
       eyeshadowIntensity: eyeshadowIntensity ?? this.eyeshadowIntensity,
       blushIntensity: blushIntensity ?? this.blushIntensity,
+      lipLinerIntensity: lipLinerIntensity ?? this.lipLinerIntensity,
       lipIntensity: lipIntensity ?? this.lipIntensity,
       presetIntensity: presetIntensity ?? this.presetIntensity,
       selectedPresetId:

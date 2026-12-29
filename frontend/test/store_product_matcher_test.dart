@@ -54,9 +54,9 @@ void main() {
       }
     });
 
-    test('genişletilmiş mağaza kataloğunda 40+ marka ve 85+ ürün bulunur', () {
+    test('genişletilmiş mağaza kataloğunda 40+ marka ve 105+ ürün bulunur', () {
       expect(StoreProductMatcher.availableBrands.length, greaterThanOrEqualTo(40));
-      expect(StoreProductMatcher.storeCatalog.length, greaterThanOrEqualTo(85));
+      expect(StoreProductMatcher.storeCatalog.length, greaterThanOrEqualTo(105));
       expect(
         StoreProductMatcher.availableBrands,
         containsAll(<String>[
@@ -78,7 +78,9 @@ void main() {
         () {
       for (final category in const [
         MakeupCategory.lip,
+        MakeupCategory.lipLiner,
         MakeupCategory.blush,
+        MakeupCategory.contour,
         MakeupCategory.eyeshadow,
         MakeupCategory.foundation,
         MakeupCategory.concealer,
