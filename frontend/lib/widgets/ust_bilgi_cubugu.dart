@@ -32,6 +32,7 @@ class UstBilgiCubugu extends StatelessWidget {
   final ValueListenable<LiveTelemetrySnapshot>? telemetryListenable;
   final bool showColorScanner;
   final VoidCallback? onToggleColorScanner;
+  final VoidCallback? onCaptureLook;
   final VoidCallback? onSwitchCamera;
   final VoidCallback? onBack;
 
@@ -60,6 +61,7 @@ class UstBilgiCubugu extends StatelessWidget {
     this.telemetryListenable,
     this.showColorScanner = false,
     this.onToggleColorScanner,
+    this.onCaptureLook,
     this.onSwitchCamera,
     this.onBack,
   });
@@ -236,7 +238,8 @@ class UstBilgiCubugu extends StatelessWidget {
                 onTapMeshExpression != null ||
                 onToggleLightingBar != null ||
                 onToggleTelemetryBar != null ||
-                onToggleColorScanner != null) ...[
+                onToggleColorScanner != null ||
+                onCaptureLook != null) ...[
               const SizedBox(height: 8),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -248,6 +251,14 @@ class UstBilgiCubugu extends StatelessWidget {
                         label: showColorScanner ? 'Tarama Açık' : 'Renk Tara',
                         active: showColorScanner,
                         onTap: onToggleColorScanner!,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    if (onCaptureLook != null) ...[
+                      _KucukAksiyonHapi(
+                        icon: Icons.camera_alt_outlined,
+                        label: 'Fotoğraf Çek',
+                        onTap: onCaptureLook!,
                       ),
                       const SizedBox(width: 6),
                     ],

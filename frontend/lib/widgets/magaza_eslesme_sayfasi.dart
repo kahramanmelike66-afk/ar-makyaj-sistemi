@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/makeup_category.dart';
 import '../models/makeup_state.dart';
 import '../services/store_product_matcher.dart';
@@ -39,6 +40,30 @@ class _MagazaEslesmeSayfasiState extends State<MagazaEslesmeSayfasi> {
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  Future<void> _openExternalStore(StoreProduct product) async {
+    final uri = Uri.tryParse(product.ecommerceUrl);
+    bool launched = false;
+    if (uri != null) {
+      try {
+        launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } catch (_) {
+        launched = false;
+      }
+    }
+    if (!mounted) return;
+    if (!launched) {
+      Clipboard.setData(ClipboardData(text: product.ecommerceUrl));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Tarayıcı açılamadı, ${product.storeName} ürün linki kopyalandı!',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _openEcommercePreview(StoreProductMatch match) {
@@ -130,6 +155,14 @@ class _MagazaEslesmeSayfasiState extends State<MagazaEslesmeSayfasi> {
               'Linki Kopyala',
               style: TextStyle(color: AppTheme.roseGold),
             ),
+          ),
+          OutlinedButton.icon(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _openExternalStore(p);
+            },
+            icon: const Icon(Icons.open_in_new_rounded, size: 15),
+            label: const Text('Mağazada Aç'),
           ),
           FilledButton(
             onPressed: () {

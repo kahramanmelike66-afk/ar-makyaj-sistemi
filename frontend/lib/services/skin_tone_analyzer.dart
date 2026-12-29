@@ -5,6 +5,7 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import '../models/face_makeup_geometry.dart';
 import '../models/seasonal_color_profile.dart';
 import 'color_calibration_service.dart';
+import 'skin_health_analyzer.dart';
 
 /// Ortam ışığının cilt alt tonu analizi için yeterlilik düzeyi.
 enum LightingQuality {
@@ -44,6 +45,9 @@ class SkinToneResult {
   /// 4 Mevsim Renk Analizi (Warm Spring / Cool Summer / Warm Autumn / Cool Winter) profili.
   final SeasonalColorProfile? matchedSeason;
 
+  /// 4 ROI bölgesinden hesaplanan AI Cilt Sağlığı & Doku Dengesi raporu.
+  final SkinHealthReport? healthReport;
+
   const SkinToneResult({
     required this.toneDepth,
     required this.undertone,
@@ -55,6 +59,7 @@ class SkinToneResult {
     required this.warmthScore,
     required this.lightingQuality,
     this.matchedSeason,
+    this.healthReport,
   });
 
   SeasonalColorProfile get seasonalProfile =>
@@ -64,6 +69,18 @@ class SkinToneResult {
         undertone: undertone,
         luminance: averageLuminance,
       );
+
+  /// 12 Mevsim Armocromia alt tipi (`Soft Summer`, `Deep Autumn`, `Light Spring` vb.).
+  Armocromia12Profile get armocromia12 =>
+      SeasonalColorAnalyzer.classify12Season(
+        lab: labColor,
+        undertone: undertone,
+        luminance: averageLuminance,
+      );
+
+  /// Canlı 4-bölge ölçümü varsa onu, yoksa tekil CIE Lab tahminini döndürür.
+  SkinHealthReport get effectiveHealthReport =>
+      healthReport ?? SkinHealthAnalyzer.estimateFromSingleLab(labColor);
 
   String get displayLabel => '$toneDepth · $undertone';
 }
@@ -97,6 +114,7 @@ class SkinToneAnalyzer {
     double sumG = 0;
     double sumB = 0;
     int count = 0;
+    final labSamples = <LabColor>[];
 
     for (final pt in samplePoints) {
       final raw = _uprightToRawPixel(
@@ -118,13 +136,37 @@ class SkinToneAnalyzer {
             sumG += rgb.$2;
             sumB += rgb.$3;
             count++;
+            labSamples.add(
+              ColorCalibrationService.srgbToLab(
+                Color.fromARGB(
+                  255,
+                  rgb.$1.round().clamp(0, 255),
+                  rgb.$2.round().clamp(0, 255),
+                  rgb.$3.round().clamp(0, 255),
+                ),
+              ),
+            );
           }
         }
       }
     }
 
     if (count == 0) return null;
-    return classifyRgb(sumR / count, sumG / count, sumB / count);
+    final baseResult = classifyRgb(sumR / count, sumG / count, sumB / count);
+    final health = SkinHealthAnalyzer.analyzeFromLabSamples(labSamples);
+    return SkinToneResult(
+      toneDepth: baseResult.toneDepth,
+      undertone: baseResult.undertone,
+      seasonType: baseResult.seasonType,
+      averageLuminance: baseResult.averageLuminance,
+      averageSkinColor: baseResult.averageSkinColor,
+      labColor: baseResult.labColor,
+      itaAngle: baseResult.itaAngle,
+      warmthScore: baseResult.warmthScore,
+      lightingQuality: baseResult.lightingQuality,
+      matchedSeason: baseResult.matchedSeason,
+      healthReport: health,
+    );
   }
 
   /// Ortalama RGB değerlerinden CIE L*a*b* + ITA° kullanarak cilt derinliği,

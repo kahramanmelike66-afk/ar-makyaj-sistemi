@@ -1,5 +1,9 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import '../models/lighting_simulation.dart';
 import '../models/live_telemetry.dart';
 import '../models/makeup_category.dart';
@@ -7,10 +11,13 @@ import '../models/makeup_palette.dart';
 import '../models/makeup_state.dart';
 import '../models/makeup_texture.dart';
 import '../models/psgan_transfer_models.dart';
+import '../models/saved_look_entry.dart';
 import '../models/shopping_list_item.dart';
 import '../models/style_context.dart';
 import '../screens/alisveris_listesi_ekrani.dart';
+import '../screens/lookbook_ekrani.dart';
 import '../services/psgan_makeup_transfer_service.dart';
+import '../services/store_product_matcher.dart';
 import '../widgets/ai_pipeline_sayfasi.dart';
 import '../widgets/android_kamera_onizleme.dart';
 import '../widgets/bolunmus_karsilastirma_cizgisi.dart';
@@ -70,6 +77,117 @@ class _AnaEkranState extends State<AnaEkran> {
       ValueNotifier<LiveTelemetrySnapshot>(const LiveTelemetrySnapshot());
   final ValueNotifier<Color> _scannedColorNotifier =
       ValueNotifier<Color>(const Color(0xFFB35D68));
+  final GlobalKey _captureBoundaryKey = GlobalKey();
+  bool _isCapturingLook = false;
+
+  Future<void> _captureLook() async {
+    if (_isCapturingLook) return;
+    _isCapturingLook = true;
+    String? savedPath;
+    try {
+      // Gerçek kamera modunda sahnenin yüksek çözünürlüklü PNG görüntüsünü al.
+      if (widget.kameraOnizleme == null) {
+        final ctx = _captureBoundaryKey.currentContext;
+        final ro = ctx?.findRenderObject();
+        if (ro is RenderRepaintBoundary && ro.hasSize) {
+          final ui.Image image = await ro
+              .toImage(pixelRatio: 2.0)
+              .timeout(const Duration(seconds: 2));
+          final byteData = await image
+              .toByteData(format: ui.ImageByteFormat.png)
+              .timeout(const Duration(seconds: 2));
+          if (byteData != null) {
+            final pngBytes = byteData.buffer.asUint8List();
+            final docs = await getApplicationDocumentsDirectory();
+            final lookDir = Directory('${docs.path}/lookbook');
+            if (!await lookDir.exists()) {
+              await lookDir.create(recursive: true);
+            }
+            final file = File(
+              '${lookDir.path}/look_${DateTime.now().millisecondsSinceEpoch}.png',
+            );
+            await file.writeAsBytes(pngBytes, flush: true);
+            savedPath = file.path;
+          }
+        }
+      }
+    } catch (_) {
+      // Test ortamı veya platform kanalı yoksa görselsiz kayıt yine oluşturulur.
+    } finally {
+      _isCapturingLook = false;
+    }
+
+    final hexMap = <String, String>{};
+    if (_durum.lipColor != null && _durum.effectiveLipIntensity > 0) {
+      hexMap['Ruj'] = StoreProductMatcher.colorToHex(_durum.lipColor!);
+    }
+    if (_durum.blushColor != null && _durum.effectiveBlushIntensity > 0) {
+      hexMap['Allık'] = StoreProductMatcher.colorToHex(_durum.blushColor!);
+    }
+    if (_durum.eyeshadowColor != null &&
+        _durum.effectiveEyeshadowIntensity > 0) {
+      hexMap['Far'] = StoreProductMatcher.colorToHex(_durum.eyeshadowColor!);
+    }
+    if (_durum.foundationColor != null &&
+        _durum.effectiveFoundationIntensity > 0) {
+      hexMap['Fondöten'] =
+          StoreProductMatcher.colorToHex(_durum.foundationColor!);
+    }
+
+    final lookNumber = globalLookbook.count + 1;
+    final entry = SavedLookEntry(
+      id: 'look_${DateTime.now().millisecondsSinceEpoch}',
+      title: _activePsganStyle != null
+          ? _activePsganStyle!.name
+          : 'Görünüm #$lookNumber',
+      createdAtIso: DateTime.now().toIso8601String(),
+      imagePath: savedPath,
+      skinToneLabel: _durum.skinToneLabel,
+      seasonTitle: _durum.skinAnalysis?.armocromia12.displayTitle ?? '',
+      appliedHexCodes: hexMap,
+      foundationColorValue: _durum.foundationColor?.toARGB32(),
+      concealerColorValue: _durum.concealerColor?.toARGB32(),
+      eyebrowColorValue: _durum.eyebrowColor?.toARGB32(),
+      eyeshadowColorValue: _durum.eyeshadowColor?.toARGB32(),
+      blushColorValue: _durum.blushColor?.toARGB32(),
+      lipColorValue: _durum.lipColor?.toARGB32(),
+      foundationIntensity: _durum.foundationIntensity,
+      concealerIntensity: _durum.concealerIntensity,
+      eyebrowIntensity: _durum.eyebrowIntensity,
+      eyeshadowIntensity: _durum.eyeshadowIntensity,
+      blushIntensity: _durum.blushIntensity,
+      lipIntensity: _durum.lipIntensity,
+    );
+    globalLookbook.add(entry);
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('"${entry.title}" Lookbook\'a kaydedildi!'),
+        behavior: SnackBarBehavior.floating,
+        action: SnackBarAction(
+          label: 'Görünümlerim',
+          textColor: const Color(0xFFD9C3A3),
+          onPressed: () {
+            if (!mounted) return;
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LookbookEkrani(
+                  controller: globalLookbook,
+                  onKameradaDene: (restored) {
+                    Navigator.of(context).pop();
+                    setState(() {
+                      _durum = restored.copyWith(showOriginal: false);
+                    });
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -507,14 +625,23 @@ class _AnaEkranState extends State<AnaEkran> {
         backgroundColor: Colors.black,
       body: Stack(
         children: [
-          Positioned.fill(child: kameraKatmani),
-          if (!_durum.showOriginal &&
-              _durum.lightingMode != LightingMode.natural)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: _OrtamIsigiAtmosferi(mode: _durum.lightingMode),
+          Positioned.fill(
+            child: RepaintBoundary(
+              key: _captureBoundaryKey,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: kameraKatmani),
+                  if (!_durum.showOriginal &&
+                      _durum.lightingMode != LightingMode.natural)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: _OrtamIsigiAtmosferi(mode: _durum.lightingMode),
+                      ),
+                    ),
+                ],
               ),
             ),
+          ),
           if (_durum.splitCompareMode && !_durum.showOriginal)
             Positioned.fill(
               child: BolunmusKarsilastirmaCizgisi(
@@ -585,6 +712,7 @@ class _AnaEkranState extends State<AnaEkran> {
                 telemetryListenable: _telemetryNotifier,
                 showColorScanner: _showColorScanner,
                 onToggleColorScanner: _onToggleColorScanner,
+                onCaptureLook: _captureLook,
                 onSwitchCamera: _canSwitchCamera ? _onSwitchCamera : null,
                 onBack: Navigator.of(context).canPop()
                     ? () => Navigator.of(context).pop()

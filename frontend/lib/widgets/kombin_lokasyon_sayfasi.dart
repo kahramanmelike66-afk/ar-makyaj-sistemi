@@ -5,6 +5,7 @@ import '../models/makeup_state.dart';
 import '../models/shopping_list_item.dart';
 import '../models/style_context.dart';
 import '../services/backend_api_service.dart';
+import '../services/local_storage_service.dart';
 import '../services/makeup_compatibility_service.dart';
 import '../theme/app_theme.dart';
 
@@ -79,6 +80,121 @@ class _KombinLokasyonSayfasiState extends State<KombinLokasyonSayfasi> {
       _addedAll = false;
     });
     widget.onContextSelected?.call(_selectedOutfit, _selectedLocation);
+  }
+
+  void _openBackendUrlDialog() {
+    final urlCtrl = TextEditingController(text: BackendApiService.activeBaseUrl);
+    String? testStatus;
+    bool testing = false;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: AppTheme.roseGold.withValues(alpha: 0.4)),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.dns_outlined, color: AppTheme.roseGold, size: 20),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Python Backend Sunucu Ayarı',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Emülatör: http://10.0.2.2:8000\nGerçek telefon (aynı Wi-Fi): http://192.168.1.X:8000',
+                style: TextStyle(color: Colors.white60, fontSize: 11.2),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: urlCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: 'http://10.0.2.2:8000',
+                  hintStyle: const TextStyle(color: Colors.white38),
+                  filled: true,
+                  fillColor: AppTheme.background,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              if (testStatus != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  testStatus!,
+                  style: TextStyle(
+                    color: testStatus!.startsWith('Bağlı')
+                        ? Colors.greenAccent
+                        : Colors.amberAccent,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: testing
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        testing = true;
+                        testStatus = 'Kontrol ediliyor...';
+                      });
+                      final ok = await BackendApiService.checkHealth(
+                        baseUrl: urlCtrl.text.trim(),
+                      );
+                      setDialogState(() {
+                        testing = false;
+                        testStatus = ok
+                            ? 'Bağlı: Python FastAPI sunucusu aktif!'
+                            : 'Sunucuya ulaşılamadı (Yerel AI yedek devrede).';
+                      });
+                    },
+              child: const Text(
+                'Bağlantıyı Test Et',
+                style: TextStyle(color: AppTheme.roseGold),
+              ),
+            ),
+            FilledButton(
+              onPressed: () {
+                LocalStorageService.saveBackendBaseUrl(urlCtrl.text.trim());
+                Navigator.of(ctx).pop();
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Backend adresi kaydedildi: ${BackendApiService.activeBaseUrl}',
+                      ),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
+              },
+              child: const Text('Kaydet'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _addAllToShoppingList(ContextMakeupPlan plan) {
@@ -227,6 +343,21 @@ class _KombinLokasyonSayfasiState extends State<KombinLokasyonSayfasi> {
                                 fontSize: 12.2,
                                 fontWeight: FontWeight.w700,
                               ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Backend Sunucu Ayarı',
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 28,
+                              minHeight: 28,
+                            ),
+                            onPressed: _openBackendUrlDialog,
+                            icon: const Icon(
+                              Icons.dns_outlined,
+                              size: 16,
+                              color: AppTheme.roseGold,
                             ),
                           ),
                           if (_backendRecommendation != null)

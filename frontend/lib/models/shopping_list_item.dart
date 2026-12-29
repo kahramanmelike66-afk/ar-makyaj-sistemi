@@ -17,16 +17,63 @@ class ShoppingListItem {
   });
 
   String get uniqueKey => '${category.name}:${option.id}';
+
+  Map<String, dynamic> toJson() => {
+        'category': category.name,
+        'id': option.id,
+        'code': option.code,
+        'name': option.name,
+        'subtitle': option.subtitle,
+        'colorValue': option.color.toARGB32(),
+        'finish': option.finish.name,
+        'compatibilityScore': compatibilityScore,
+        'compatibilityNote': compatibilityNote,
+      };
+
+  factory ShoppingListItem.fromJson(Map<String, dynamic> json) {
+    final catName = (json['category'] ?? 'lip').toString();
+    final category = MakeupCategory.values.firstWhere(
+      (c) => c.name == catName,
+      orElse: () => MakeupCategory.lip,
+    );
+    final finishName = (json['finish'] ?? 'natural').toString();
+    final finish = MakeupFinish.values.firstWhere(
+      (f) => f.name == finishName,
+      orElse: () => MakeupFinish.natural,
+    );
+    final colorValue = (json['colorValue'] as num?)?.toInt() ?? 0xFFAF5762;
+    return ShoppingListItem(
+      category: category,
+      option: MakeupColorOption(
+        id: (json['id'] ?? 'saved').toString(),
+        code: (json['code'] ?? '').toString(),
+        name: (json['name'] ?? '').toString(),
+        subtitle: (json['subtitle'] ?? '').toString(),
+        color: Color(colorValue),
+        finish: finish,
+      ),
+      compatibilityScore: (json['compatibilityScore'] as num?)?.toInt() ?? 80,
+      compatibilityNote: (json['compatibilityNote'] ?? '').toString(),
+    );
+  }
 }
 
 /// Uygulama genelinde (Karşılama, Katalog, Canlı Kamera, Kombin/Ortam)
 /// paylaşılan hafif alışveriş listesi yöneticisi.
 class ShoppingListController extends ChangeNotifier {
   final List<ShoppingListItem> _items = [];
+  VoidCallback? onChanged;
 
   List<ShoppingListItem> get items => List.unmodifiable(_items);
 
   int get count => _items.length;
+
+  void loadItems(List<ShoppingListItem> items) {
+    _items
+      ..clear()
+      ..addAll(items);
+    notifyListeners();
+  }
 
   bool contains(MakeupCategory category, String optionId) {
     final key = '${category.name}:$optionId';
@@ -39,10 +86,12 @@ class ShoppingListController extends ChangeNotifier {
     if (idx >= 0) {
       _items.removeAt(idx);
       notifyListeners();
+      onChanged?.call();
       return false;
     }
     _items.insert(0, item);
     notifyListeners();
+    onChanged?.call();
     return true;
   }
 
@@ -50,18 +99,24 @@ class ShoppingListController extends ChangeNotifier {
     if (!contains(item.category, item.option.id)) {
       _items.insert(0, item);
       notifyListeners();
+      onChanged?.call();
     }
   }
 
   void removeByKey(String uniqueKey) {
+    final before = _items.length;
     _items.removeWhere((e) => e.uniqueKey == uniqueKey);
-    notifyListeners();
+    if (_items.length != before) {
+      notifyListeners();
+      onChanged?.call();
+    }
   }
 
   void clear() {
     if (_items.isEmpty) return;
     _items.clear();
     notifyListeners();
+    onChanged?.call();
   }
 }
 

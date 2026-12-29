@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:ar_makyaj_sistemi/services/backend_api_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -103,6 +104,41 @@ void main() {
       expect(result.detectedEnvironment, 'gece_daveti');
       expect(result.intensityMultiplier, 1.25);
       expect(result.lipPalette, contains('mercan'));
+    });
+
+    test('canlı /api/analyze-cielab-base64 ucundan CIE Lab ve mesh sonucu alır',
+        () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+
+      server.listen((HttpRequest req) async {
+        if (req.uri.path == '/api/analyze-cielab-base64') {
+          await utf8.decoder.bind(req).join();
+          req.response
+            ..statusCode = 200
+            ..headers.contentType = ContentType.json
+            ..write(
+              jsonEncode({
+                'ok': true,
+                'alt_ton': 'sicak',
+                'once': {'L': 170.0, 'a': 12.0, 'b': 18.0},
+                'sonra': {'L': 171.0, 'a': 11.4, 'b': 17.2},
+                'mesh_point_count': 478,
+              }),
+            );
+          await req.response.close();
+        }
+      });
+
+      final res = await BackendApiService.analyzeCielabBase64(
+        imageBytes: Uint8List.fromList([1, 2, 3, 4]),
+        baseUrl: 'http://127.0.0.1:${server.port}',
+      );
+      expect(res.ok, isTrue);
+      expect(res.fromLiveBackend, isTrue);
+      expect(res.undertone, 'sicak');
+      expect(res.meshPointCount, 478);
+      expect(res.beforeLab?.l, 170.0);
     });
   });
 }

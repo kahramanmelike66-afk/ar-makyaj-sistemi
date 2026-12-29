@@ -1,6 +1,7 @@
 import 'package:ar_makyaj_sistemi/models/face_makeup_geometry.dart';
 import 'package:ar_makyaj_sistemi/models/makeup_palette.dart';
 import 'package:ar_makyaj_sistemi/models/makeup_state.dart';
+import 'package:ar_makyaj_sistemi/models/saved_look_entry.dart';
 import 'package:ar_makyaj_sistemi/models/shopping_list_item.dart';
 import 'package:ar_makyaj_sistemi/screens/ana_ekran.dart';
 import 'package:ar_makyaj_sistemi/screens/karsilama_ekrani.dart';
@@ -44,6 +45,7 @@ void main() {
   testWidgets('AnaEkran açılıyor ve yeni kategoriler + kontroller çalışıyor',
       (WidgetTester tester) async {
     globalShoppingList.clear();
+    globalLookbook.clear();
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.darkTheme,
@@ -82,6 +84,9 @@ void main() {
     await tester.tap(find.text('Cilt tonu bekleniyor'));
     await tester.pumpAndSettle();
     expect(find.text('Cilt Tonu Analizi & Öneri'), findsOneWidget);
+    expect(find.textContaining('12 Mevsim Armocromia:'), findsOneWidget);
+    expect(find.textContaining('AI Cilt Sağlığı:'), findsOneWidget);
+    expect(find.textContaining('Kişisel Analiz Raporu'), findsOneWidget);
     final applyPresetBtn = find.textContaining('Önerilen Stili Uygula');
     await tester.ensureVisible(applyPresetBtn);
     await tester.pumpAndSettle();
@@ -214,6 +219,13 @@ void main() {
     expect(find.text('Canlı Renk Okuyucu'), findsNothing);
     expect(find.textContaining('Taranan #'), findsWidgets);
     expect(find.text('Mağaza'), findsOneWidget);
+
+    // Lookbook: Fotoğraf Çek butonu görünümü globalLookbook'a kaydeder
+    final captureBtn = find.text('Fotoğraf Çek');
+    await tester.ensureVisible(captureBtn);
+    await tester.tap(captureBtn);
+    await tester.pumpAndSettle();
+    expect(globalLookbook.count, greaterThanOrEqualTo(1));
 
     // Temizle butonu
     await tester.tap(find.text('Temizle'));

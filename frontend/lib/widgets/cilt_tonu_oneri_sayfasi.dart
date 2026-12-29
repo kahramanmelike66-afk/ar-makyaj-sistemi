@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/makeup_category.dart';
 import '../models/makeup_palette.dart';
 import '../models/makeup_state.dart';
 import '../models/seasonal_color_profile.dart';
+import '../services/personal_report_exporter.dart';
 import '../services/skin_tone_analyzer.dart';
 import '../services/skin_tone_recommender.dart';
 import '../theme/app_theme.dart';
@@ -51,6 +53,8 @@ class _CiltTonuOneriSayfasiState extends State<CiltTonuOneriSayfasi> {
     final canliVeriVar = _aktifSonuc != null;
     final oneri = SkinToneRecommender.recommendForLabel(_aktifEtiket);
     final mevsim = sonuc.seasonalProfile;
+    final armocromia12 = sonuc.armocromia12;
+    final health = sonuc.effectiveHealthReport;
 
     final lightColor = switch (sonuc.lightingQuality) {
       LightingQuality.ideal => Colors.greenAccent,
@@ -599,6 +603,189 @@ class _CiltTonuOneriSayfasiState extends State<CiltTonuOneriSayfasi> {
 
               const SizedBox(height: 16),
 
+              // 12 Mevsim Armocromia Alt Tipi Kartı
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceElevated,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppTheme.roseGold.withValues(alpha: 0.36),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome_mosaic_outlined,
+                          color: AppTheme.roseGold,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '12 Mevsim Armocromia: ${armocromia12.displayTitle}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.2,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _KucukRozet(
+                          icon: Icons.contrast_rounded,
+                          text: 'Kontrast: ${armocromia12.contrastLevel}',
+                          color: AppTheme.roseGold,
+                        ),
+                        _KucukRozet(
+                          icon: Icons.blur_circular_rounded,
+                          text: armocromia12.chromaLevel,
+                          color: Colors.cyanAccent,
+                        ),
+                        _KucukRozet(
+                          icon: Icons.diamond_outlined,
+                          text: armocromia12.bestMetals,
+                          color: Colors.amberAccent,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      armocromia12.stylingTip,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11.8,
+                        height: 1.38,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: armocromia12.signatureColors
+                          .map(
+                            (sw) => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.background.withValues(alpha: 0.6),
+                                borderRadius: BorderRadius.circular(10),
+                                border:
+                                    Border.all(color: AppTheme.borderSubtle),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 11,
+                                    height: 11,
+                                    decoration: BoxDecoration(
+                                      color: sw.color,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    sw.name,
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 10.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                          .toList(growable: false),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // AI Cilt Sağlığı & Doku Skoru Kartı
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceElevated,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: Colors.greenAccent.withValues(alpha: 0.30),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.health_and_safety_outlined,
+                          color: Colors.greenAccent,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'AI Cilt Sağlığı: ${health.overallScore}/100',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          health.summaryLabel,
+                          style: const TextStyle(
+                            color: Colors.greenAccent,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    _CiltSkorCubugu(
+                      label: 'Ton Eşitliği',
+                      score: health.toneEvennessScore,
+                    ),
+                    const SizedBox(height: 6),
+                    _CiltSkorCubugu(
+                      label: 'Kızarıklık Dengesi',
+                      score: health.rednessBalanceScore,
+                    ),
+                    const SizedBox(height: 6),
+                    _CiltSkorCubugu(
+                      label: 'Işıltı & Canlılık',
+                      score: health.radianceScore,
+                    ),
+                    const SizedBox(height: 9),
+                    Text(
+                      'Baz: ${health.primerAdvice}\nKapatıcı: ${health.concealerAdvice}',
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11.4,
+                        height: 1.38,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
               // Önerilen tam stili uygula
               FilledButton.icon(
                 onPressed: () {
@@ -609,6 +796,39 @@ class _CiltTonuOneriSayfasiState extends State<CiltTonuOneriSayfasi> {
                 label: Text(
                   'Önerilen Stili Uygula: ${oneri.recommendedPreset.name}',
                 ),
+              ),
+
+              const SizedBox(height: 8),
+
+              // Kişisel Analiz Raporu Oluştur & Kopyala (HTML + Metin)
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final textReport = PersonalReportExporter.buildTextReport(
+                    skinResult: sonuc,
+                    state: widget.state,
+                    faceShape: widget.state.faceShapeResult,
+                  );
+                  await Clipboard.setData(ClipboardData(text: textReport));
+                  final savedPath =
+                      await PersonalReportExporter.saveHtmlReportToDisk(
+                    skinResult: sonuc,
+                    state: widget.state,
+                    faceShape: widget.state.faceShapeResult,
+                  );
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        savedPath != null
+                            ? 'Kişisel Analiz Raporu kopyalandı ve HTML olarak kaydedildi!'
+                            : 'Kişisel Analiz Raporu panoya kopyalandı!',
+                      ),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.description_outlined, size: 18),
+                label: const Text('Kişisel Analiz Raporu Oluştur & Kopyala'),
               ),
 
               const SizedBox(height: 16),
@@ -652,6 +872,57 @@ class _CiltTonuOneriSayfasiState extends State<CiltTonuOneriSayfasi> {
         ),
       ),
     ),
+    );
+  }
+}
+
+class _CiltSkorCubugu extends StatelessWidget {
+  final String label;
+  final int score;
+
+  const _CiltSkorCubugu({required this.label, required this.score});
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = (score / 100.0).clamp(0.0, 1.0);
+    final barColor = score >= 82
+        ? Colors.greenAccent
+        : (score >= 70 ? AppTheme.roseGold : Colors.amberAccent);
+
+    return Row(
+      children: [
+        SizedBox(
+          width: 112,
+          child: Text(
+            label,
+            style: const TextStyle(color: Colors.white70, fontSize: 11.2),
+          ),
+        ),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 7,
+              backgroundColor: Colors.white12,
+              valueColor: AlwaysStoppedAnimation<Color>(barColor),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 30,
+          child: Text(
+            '$score',
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              color: barColor,
+              fontSize: 11.2,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

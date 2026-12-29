@@ -2,11 +2,14 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/makeup_palette.dart';
 import '../models/makeup_state.dart';
+import '../models/saved_look_entry.dart';
 import '../models/shopping_list_item.dart';
+import '../services/local_storage_service.dart';
 import '../theme/app_theme.dart';
 import 'alisveris_listesi_ekrani.dart';
 import 'ana_ekran.dart';
 import 'katalog_ekrani.dart';
+import 'lookbook_ekrani.dart';
 
 /// Uygulama açıldığında kullanıcıyı karşılayan **Old Money / Quiet Luxury**
 /// (kaşmir krem, keten fildişi, derin espresso ve mat bronz) ana giriş ekranı.
@@ -22,7 +25,8 @@ class KarsilamaEkrani extends StatefulWidget {
 
 class _KarsilamaEkraniState extends State<KarsilamaEkrani>
     with SingleTickerProviderStateMixin {
-  final Set<String> _favoriStilIdleri = {'preset_natural'};
+  Set<String> get _favoriStilIdleri =>
+      LocalStorageService.favoritePresetsNotifier.value;
   late final AnimationController _introController;
   late final Animation<double> _fadeAnim;
   late final Animation<Offset> _slideAnim;
@@ -53,12 +57,19 @@ class _KarsilamaEkraniState extends State<KarsilamaEkrani>
 
   void _toggleFavori(String presetId) {
     setState(() {
-      if (_favoriStilIdleri.contains(presetId)) {
-        _favoriStilIdleri.remove(presetId);
-      } else {
-        _favoriStilIdleri.add(presetId);
-      }
+      LocalStorageService.toggleFavoritePreset(presetId);
     });
+  }
+
+  void _lookbookAc() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LookbookEkrani(
+          controller: globalLookbook,
+          onKameradaDene: (durum) => _kamerayiAc(baslangicDurumu: durum),
+        ),
+      ),
+    );
   }
 
   void _kamerayiAc({
@@ -355,8 +366,26 @@ class _KarsilamaEkraniState extends State<KarsilamaEkrani>
                       AnimatedBuilder(
                         animation: globalShoppingList,
                         builder: (context, _) => _ButikListeKarti(
-                          count: globalShoppingList.count,
+                          icon: Icons.shopping_bag_outlined,
+                          title: 'Alışveriş Listem (${globalShoppingList.count})',
+                          subtitle:
+                              'RGB/HEX eşleşmeleri ve gerçek mağaza bağlantıları',
                           onTap: _alisverisListesiniAc,
+                        ),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      // Kalıcı Kayıtlı Görünümlerim (Lookbook) Kartı
+                      AnimatedBuilder(
+                        animation: globalLookbook,
+                        builder: (context, _) => _ButikListeKarti(
+                          icon: Icons.photo_album_outlined,
+                          title:
+                              'Kayıtlı Görünümlerim (${globalLookbook.count})',
+                          subtitle:
+                              'Fotoğraf çektiğin makyajlar ve #HEX kayıtları',
+                          onTap: _lookbookAc,
                         ),
                       ),
 
@@ -562,10 +591,17 @@ class _OldMoneyKarti extends StatelessWidget {
 }
 
 class _ButikListeKarti extends StatelessWidget {
-  final int count;
+  final IconData icon;
+  final String title;
+  final String subtitle;
   final VoidCallback onTap;
 
-  const _ButikListeKarti({required this.count, required this.onTap});
+  const _ButikListeKarti({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -604,8 +640,8 @@ class _ButikListeKarti extends StatelessWidget {
                       color: AppTheme.antiqueBronze.withValues(alpha: 0.38),
                     ),
                   ),
-                  child: const Icon(
-                    Icons.shopping_bag_outlined,
+                  child: Icon(
+                    icon,
                     color: AppTheme.heritageEspresso,
                     size: 17.5,
                   ),
@@ -616,18 +652,18 @@ class _ButikListeKarti extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Alışveriş Listem ($count)',
+                        title,
                         style: const TextStyle(
                           color: AppTheme.espressoInk,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const Text(
-                        'RGB/HEX eşleşmeleri ve gerçek mağaza bağlantıları',
+                      Text(
+                        subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: AppTheme.taupeMuted,
                           fontSize: 11,
                         ),

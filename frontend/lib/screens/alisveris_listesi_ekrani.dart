@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/makeup_state.dart';
 import '../models/shopping_list_item.dart';
 import '../services/store_product_matcher.dart';
@@ -221,23 +222,42 @@ class AlisverisListesiEkrani extends StatelessWidget {
                                     if (topMatch != null) ...[
                                       const SizedBox(height: 6),
                                       GestureDetector(
-                                        onTap: () {
-                                          Clipboard.setData(
-                                            ClipboardData(
-                                              text:
-                                                  topMatch.product.ecommerceUrl,
-                                            ),
+                                        onTap: () async {
+                                          final uri = Uri.tryParse(
+                                            topMatch.product.ecommerceUrl,
                                           );
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                '${topMatch.product.storeName} (${topMatch.product.brand} ${topMatch.product.shadeName}) linki kopyalandı!',
+                                          bool launched = false;
+                                          if (uri != null) {
+                                            try {
+                                              launched = await launchUrl(
+                                                uri,
+                                                mode: LaunchMode
+                                                    .externalApplication,
+                                              );
+                                            } catch (_) {
+                                              launched = false;
+                                            }
+                                          }
+                                          if (!launched) {
+                                            Clipboard.setData(
+                                              ClipboardData(
+                                                text: topMatch
+                                                    .product.ecommerceUrl,
                                               ),
-                                              behavior:
-                                                  SnackBarBehavior.floating,
-                                            ),
-                                          );
+                                            );
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    '${topMatch.product.storeName} (${topMatch.product.brand} ${topMatch.product.shadeName}) linki kopyalandı!',
+                                                  ),
+                                                  behavior:
+                                                      SnackBarBehavior.floating,
+                                                ),
+                                              );
+                                            }
+                                          }
                                         },
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(

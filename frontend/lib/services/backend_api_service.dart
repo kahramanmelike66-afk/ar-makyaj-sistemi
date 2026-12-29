@@ -1,6 +1,30 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import '../models/style_context.dart';
+import 'color_calibration_service.dart';
+import 'color_scanner_service.dart';
+import 'skin_tone_analyzer.dart';
+
+/// Python backend (`POST /api/analyze-cielab-base64`) tarafından üretilen
+/// OpenCV CIE L*a*b* kalibrasyon + alt ton + MediaPipe mesh özeti.
+class BackendCielabResult {
+  final bool ok;
+  final String undertone;
+  final LabColor? beforeLab;
+  final LabColor? afterLab;
+  final int meshPointCount;
+  final bool fromLiveBackend;
+
+  const BackendCielabResult({
+    required this.ok,
+    required this.undertone,
+    this.beforeLab,
+    this.afterLab,
+    this.meshPointCount = 0,
+    required this.fromLiveBackend,
+  });
+}
 
 /// Python backend (`backend/api.py` -> `ortam_onerici.py`) tarafından üretilen
 /// Türkçe doğal dil etkinlik/ortam makyaj öneri sonucu.
@@ -54,6 +78,10 @@ class BackendApiService {
   /// Android emülatörden bilgisayarın localhost:8000 portuna erişim adresi.
   static const String defaultBaseUrl = 'http://10.0.2.2:8000';
 
+  /// Kullanıcının ayarlayabildiği aktif Python backend adresi (gerçek telefon için
+  /// Wi-Fi IP örn. `http://192.168.1.35:8000`).
+  static String activeBaseUrl = defaultBaseUrl;
+
   /// Flutter cilt alt tonu etiketini Python backend'in beklediği anahtara çevirir.
   static String normalizeUndertone(String skinToneLabel) {
     final lower = skinToneLabel.toLowerCase();
@@ -82,12 +110,13 @@ class BackendApiService {
 
   /// `GET /api/health` ile Python FastAPI backend'inin ayakta olup olmadığını kontrol eder.
   static Future<bool> checkHealth({
-    String baseUrl = defaultBaseUrl,
+    String? baseUrl,
     Duration timeout = const Duration(milliseconds: 1200),
   }) async {
+    final targetUrl = (baseUrl ?? activeBaseUrl).trim();
     final client = HttpClient()..connectionTimeout = timeout;
     try {
-      final uri = Uri.parse('$baseUrl/api/health');
+      final uri = Uri.parse('$targetUrl/api/health');
       final req = await client.getUrl(uri).timeout(timeout);
       final res = await req.close().timeout(timeout);
       if (res.statusCode != 200) return false;
@@ -107,15 +136,16 @@ class BackendApiService {
   static Future<BackendOccasionRecommendation> recommendOccasion({
     required String text,
     required String undertoneLabel,
-    String baseUrl = defaultBaseUrl,
+    String? baseUrl,
     bool allowNetwork = true,
     Duration timeout = const Duration(milliseconds: 1800),
   }) async {
+    final targetUrl = (baseUrl ?? activeBaseUrl).trim();
     final normalizedTone = normalizeUndertone(undertoneLabel);
     if (allowNetwork) {
       final client = HttpClient()..connectionTimeout = timeout;
       try {
-        final uri = Uri.parse('$baseUrl/api/recommend');
+        final uri = Uri.parse('$targetUrl/api/recommend');
         final req = await client.postUrl(uri).timeout(timeout);
         req.headers.contentType = ContentType.json;
         req.write(
@@ -162,6 +192,84 @@ class BackendApiService {
     }
 
     return recommendOffline(text: text, undertoneLabel: undertoneLabel);
+  }
+
+  /// Yüz fotoğrafını `POST /api/analyze-cielab-base64` ucuna gönderir;
+  /// sunucu kapalıysa cihaz içi `ColorScannerService` + `SkinToneAnalyzer`
+  /// üzerinden çevrimdışı CIE L*a*b* analizi döndürür.
+  static Future<BackendCielabResult> analyzeCielabBase64({
+    required Uint8List imageBytes,
+    bool includeMesh = true,
+    String? baseUrl,
+    bool allowNetwork = true,
+    Duration timeout = const Duration(milliseconds: 2500),
+  }) async {
+    final targetUrl = (baseUrl ?? activeBaseUrl).trim();
+    if (allowNetwork) {
+      final client = HttpClient()..connectionTimeout = timeout;
+      try {
+        final uri = Uri.parse('$targetUrl/api/analyze-cielab-base64');
+        final req = await client.postUrl(uri).timeout(timeout);
+        req.headers.contentType = ContentType.json;
+        req.write(
+          jsonEncode(<String, dynamic>{
+            'image_base64': base64Encode(imageBytes),
+            'clahe_aktif': true,
+            'include_mesh': includeMesh,
+          }),
+        );
+        final res = await req.close().timeout(timeout);
+        if (res.statusCode == 200) {
+          final body =
+              await res.transform(utf8.decoder).join().timeout(timeout);
+          final decoded = jsonDecode(body);
+          if (decoded is Map && decoded['ok'] == true) {
+            LabColor? parseLab(dynamic raw) {
+              if (raw is! Map) return null;
+              final l = (raw['L'] as num?)?.toDouble();
+              final a = (raw['a'] as num?)?.toDouble();
+              final b = (raw['b'] as num?)?.toDouble();
+              if (l == null || a == null || b == null) return null;
+              return LabColor(l, a, b);
+            }
+
+            return BackendCielabResult(
+              ok: true,
+              undertone: (decoded['alt_ton'] ?? 'notr').toString(),
+              beforeLab: parseLab(decoded['once']),
+              afterLab: parseLab(decoded['sonra']),
+              meshPointCount: (decoded['mesh_point_count'] as num?)?.toInt() ?? 0,
+              fromLiveBackend: true,
+            );
+          }
+        }
+      } catch (_) {
+        // Sunucu kapalı -> aşağıdaki cihaz içi yedek analiz çalışır
+      } finally {
+        client.close(force: true);
+      }
+    }
+
+    final extracted = ColorScannerService.extractColorFromImageBytes(imageBytes);
+    if (extracted == null) {
+      return const BackendCielabResult(
+        ok: false,
+        undertone: 'kararsiz',
+        fromLiveBackend: false,
+      );
+    }
+    final classified = SkinToneAnalyzer.classifyRgb(
+      extracted.r * 255.0,
+      extracted.g * 255.0,
+      extracted.b * 255.0,
+    );
+    return BackendCielabResult(
+      ok: true,
+      undertone: normalizeUndertone(classified.undertone),
+      beforeLab: classified.labColor,
+      afterLab: classified.labColor,
+      fromLiveBackend: false,
+    );
   }
 
   /// `backend/ortam_onerici.py` algoritmasının birebir yerel Dart karşılığı.
