@@ -14,6 +14,7 @@ class UstBilgiCubugu extends StatelessWidget {
   final VoidCallback onToggleSplitCompare;
   final VoidCallback onToggleGuides;
   final VoidCallback? onTapSkinTone;
+  final VoidCallback? onTapContrastColor;
   final VoidCallback? onTapStyleContext;
   final bool hasActiveStyleContext;
   final VoidCallback? onTapShoppingList;
@@ -43,6 +44,7 @@ class UstBilgiCubugu extends StatelessWidget {
     required this.onToggleSplitCompare,
     required this.onToggleGuides,
     this.onTapSkinTone,
+    this.onTapContrastColor,
     this.onTapStyleContext,
     this.hasActiveStyleContext = false,
     this.onTapShoppingList,
@@ -233,6 +235,7 @@ class UstBilgiCubugu extends StatelessWidget {
 
             // İkinci satır: 4 Aşamalı AI Hattı + PSGAN Transfer + Yüz Şekli + 3D 468 + Ortam Işığı
             if (onTapAiPipeline != null ||
+                onTapContrastColor != null ||
                 onTapPsganTransfer != null ||
                 onTapFaceShape != null ||
                 onTapMeshExpression != null ||
@@ -259,6 +262,15 @@ class UstBilgiCubugu extends StatelessWidget {
                         icon: Icons.camera_alt_outlined,
                         label: 'Fotoğraf Çek',
                         onTap: onCaptureLook!,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    if (onTapContrastColor != null) ...[
+                      _KucukAksiyonHapi(
+                        icon: Icons.contrast_rounded,
+                        label: 'Kontrast Rengim',
+                        active: state.skinAnalysis != null,
+                        onTap: onTapContrastColor!,
                       ),
                       const SizedBox(width: 6),
                     ],

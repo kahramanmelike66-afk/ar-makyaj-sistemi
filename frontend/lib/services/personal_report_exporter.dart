@@ -19,6 +19,7 @@ class PersonalReportExporter {
     final season4 = skinResult.seasonalProfile;
     final season12 = skinResult.armocromia12;
     final health = skinResult.effectiveHealthReport;
+    final contrast = skinResult.effectiveContrastReport;
     final activeMatches = StoreProductMatcher.matchActiveMakeupState(state);
 
     final buf = StringBuffer()
@@ -43,7 +44,14 @@ class PersonalReportExporter {
         'Işıltı: ${health.radianceScore}',
       )
       ..writeln('Baz Önerisi: ${health.primerAdvice}')
-      ..writeln('Kapatıcı Önerisi: ${health.concealerAdvice}');
+      ..writeln('Kapatıcı Önerisi: ${health.concealerAdvice}')
+      ..writeln(
+        'Yüz Kontrastı: ${contrast.level.title} '
+        '(ΔL* ${contrast.deltaL.toStringAsFixed(1)}) · '
+        'Ana Kontrast Rengi: ${contrast.primaryContrast.name} '
+        '(${contrast.primaryContrast.hexCode}) · '
+        'Split: ${contrast.splitContrasts.map((c) => '${c.name} ${c.hexCode}').join(', ')}',
+      );
 
     if (faceShape != null) {
       buf.writeln('Yüz Şekli: ${faceShape.shape.title}');
@@ -79,6 +87,7 @@ class PersonalReportExporter {
     final season4 = skinResult.seasonalProfile;
     final season12 = skinResult.armocromia12;
     final health = skinResult.effectiveHealthReport;
+    final contrast = skinResult.effectiveContrastReport;
     final skinHex = StoreProductMatcher.colorToHex(skinResult.averageSkinColor);
     final activeMatches = StoreProductMatcher.matchActiveMakeupState(state);
 
@@ -134,6 +143,17 @@ class PersonalReportExporter {
     <h2>AI Cilt Sağlığı: ${health.overallScore}/100 (${esc(health.summaryLabel)})</h2>
     <p style="font-family:system-ui,sans-serif;font-size:13px;">Ton Eşitliği: <b>${health.toneEvennessScore}</b> · Kızarıklık Dengesi: <b>${health.rednessBalanceScore}</b> · Işıltı: <b>${health.radianceScore}</b></p>
     <p style="font-family:system-ui,sans-serif;font-size:13px;"><b>Baz Önerisi:</b> ${esc(health.primerAdvice)}<br><b>Kapatıcı Önerisi:</b> ${esc(health.concealerAdvice)}</p>
+  </div>
+  <div class="card">
+    <h2>Yüz Kontrastı: ${esc(contrast.level.title)} (ΔL* ${contrast.deltaL.toStringAsFixed(1)})</h2>
+    <p style="font-family:system-ui,sans-serif;font-size:13px;">
+      <b>Ana Kontrast (180°):</b>
+      <span class="dot" style="background:${contrast.primaryContrast.hexCode}"></span>
+      ${esc(contrast.primaryContrast.name)} (${contrast.primaryContrast.hexCode})
+      &nbsp;|&nbsp; <b>Split-Kontrast (±150°):</b>
+      ${contrast.splitContrasts.map((c) => '<span class="dot" style="background:${c.hexCode}"></span>${esc(c.name)} (${c.hexCode})').join(' · ')}
+    </p>
+    <p style="font-family:system-ui,sans-serif;font-size:13px;">${esc(contrast.stylingAdvice)}</p>
   </div>
   ${activeMatches.isNotEmpty ? '''
   <div class="card">

@@ -158,6 +158,18 @@ void main() {
     await tester.tap(applyPlanBtn);
     await tester.pumpAndSettle();
 
+    // Kontrast Rengim & Yüz Kontrastı analizini aç ve yüzünde dene
+    final contrastBtn = find.text('Kontrast Rengim');
+    await tester.ensureVisible(contrastBtn);
+    await tester.tap(contrastBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Kontrast Rengim & Yüz Kontrastı'), findsOneWidget);
+    final tryContrastBtn = find.text('Kontrast Makyajını Yüzümde Dene');
+    await tester.ensureVisible(tryContrastBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(tryContrastBtn);
+    await tester.pumpAndSettle();
+
     // 4 Aşamalı AI Hattı (ROI -> CIE Lab -> EfficientNetB0 + Subtone -> PSGAN)
     final aiBtn = find.text('AI Hattı (4 Aşama)');
     await tester.ensureVisible(aiBtn);

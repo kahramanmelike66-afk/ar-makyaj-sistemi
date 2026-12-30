@@ -17,6 +17,7 @@ class CiltTonuOneriSayfasi extends StatefulWidget {
   final MakeupState state;
   final ValueChanged<MakeupPreset> onApplyPreset;
   final void Function(MakeupCategory category, Color color) onApplySingleColor;
+  final VoidCallback? onOpenContrastColor;
   final void Function(String label, SkinToneResult result)? onSelectDemoTone;
 
   const CiltTonuOneriSayfasi({
@@ -24,6 +25,7 @@ class CiltTonuOneriSayfasi extends StatefulWidget {
     required this.state,
     required this.onApplyPreset,
     required this.onApplySingleColor,
+    this.onOpenContrastColor,
     this.onSelectDemoTone,
   });
 
@@ -127,6 +129,7 @@ class _CiltTonuOneriSayfasiState extends State<CiltTonuOneriSayfasi> {
     final mevsim = sonuc.seasonalProfile;
     final armocromia12 = sonuc.armocromia12;
     final health = sonuc.effectiveHealthReport;
+    final contrast = sonuc.effectiveContrastReport;
 
     final lightColor = switch (sonuc.lightingQuality) {
       LightingQuality.ideal => Colors.greenAccent,
@@ -904,6 +907,86 @@ class _CiltTonuOneriSayfasiState extends State<CiltTonuOneriSayfasi> {
                       ),
                     ),
                   ],
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // Kişisel Kontrast Rengin & Yüz Kontrastı Özeti
+              InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: widget.onOpenContrastColor,
+                child: Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceElevated,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: AppTheme.roseGold.withValues(alpha: 0.36),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: contrast.primaryContrast.color,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white70, width: 1.8),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Kontrast Rengin: ${contrast.primaryContrast.name}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${contrast.level.title} (ΔL* ${contrast.deltaL.toStringAsFixed(1)}) · ${contrast.primaryContrast.hexCode}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppTheme.roseGold,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ...contrast.splitContrasts.map(
+                        (s) => Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: Container(
+                            width: 16,
+                            height: 16,
+                            decoration: BoxDecoration(
+                              color: s.color,
+                              shape: BoxShape.circle,
+                              border:
+                                  Border.all(color: Colors.white54, width: 1),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (widget.onOpenContrastColor != null)
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppTheme.roseGold,
+                        ),
+                    ],
+                  ),
                 ),
               ),
 

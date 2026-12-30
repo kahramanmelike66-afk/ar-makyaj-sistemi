@@ -23,6 +23,7 @@ import '../widgets/android_kamera_onizleme.dart';
 import '../widgets/bolunmus_karsilastirma_cizgisi.dart';
 import '../widgets/cilt_tonu_oneri_sayfasi.dart';
 import '../widgets/kombin_lokasyon_sayfasi.dart';
+import '../widgets/kontrast_renk_sayfasi.dart';
 import '../widgets/magaza_eslesme_sayfasi.dart';
 import '../widgets/makyaj_kontrol_paneli.dart';
 import '../widgets/mesh_mimik_sayfasi.dart';
@@ -459,6 +460,48 @@ class _AnaEkranState extends State<AnaEkran> {
     );
   }
 
+  void _kontrastRengiAc() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => KontrastRenkSayfasi(
+        state: _durum,
+        onApplyContrastMakeup: (recommendedState) {
+          setState(() {
+            _durum = recommendedState.copyWith(
+              faceDetected: _durum.faceDetected,
+              showFaceGuides: _durum.showFaceGuides,
+              showRoiOverlay: _durum.showRoiOverlay,
+              lightingMode: _durum.lightingMode,
+              autoLightCalibration: _durum.autoLightCalibration,
+              faceShapeResult: _durum.faceShapeResult,
+              faceExpression: _durum.faceExpression,
+              detectedOutfit: _durum.detectedOutfit,
+              showOriginal: false,
+            );
+          });
+        },
+        onApplySingleColor: (category, color) {
+          setState(() {
+            _durum = _durum.copyWith(selectedCategory: category);
+          });
+          _onColorSelected(color);
+        },
+        onOpenStoreMatch: _magazaEslesmeAc,
+        onSelectDemoTone: (label, result) {
+          setState(() {
+            _durum = _durum.copyWith(
+              skinToneLabel: label,
+              skinAnalysis: result,
+              analysisStatus: SkinAnalysisStatus.ready,
+            );
+          });
+        },
+      ),
+    );
+  }
+
   void _ciltTonuOnerisiniAc() {
     showModalBottomSheet<void>(
       context: context,
@@ -472,6 +515,10 @@ class _AnaEkranState extends State<AnaEkran> {
             _durum = _durum.copyWith(selectedCategory: category);
           });
           _onColorSelected(color);
+        },
+        onOpenContrastColor: () {
+          Navigator.of(context).pop();
+          _kontrastRengiAc();
         },
         onSelectDemoTone: (label, result) {
           setState(() {
@@ -704,6 +751,7 @@ class _AnaEkranState extends State<AnaEkran> {
                 onToggleSplitCompare: _onToggleSplitCompare,
                 onToggleGuides: _onToggleGuides,
                 onTapSkinTone: _ciltTonuOnerisiniAc,
+                onTapContrastColor: _kontrastRengiAc,
                 onTapStyleContext: _kombinLokasyonAc,
                 hasActiveStyleContext:
                     _selectedOutfit != null || _selectedLocation != null,

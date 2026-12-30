@@ -5,6 +5,7 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import '../models/face_makeup_geometry.dart';
 import '../models/seasonal_color_profile.dart';
 import 'color_calibration_service.dart';
+import 'contrast_color_analyzer.dart';
 import 'skin_health_analyzer.dart';
 
 /// Ortam ışığının cilt alt tonu analizi için yeterlilik düzeyi.
@@ -48,6 +49,9 @@ class SkinToneResult {
   /// 4 ROI bölgesinden hesaplanan AI Cilt Sağlığı & Doku Dengesi raporu.
   final SkinHealthReport? healthReport;
 
+  /// Ten – Göz – Kaş/Saç açıklık farkı (`ΔL*`) ve CIE L*C*h° kontrast rengi raporu.
+  final ContrastColorReport? contrastReport;
+
   const SkinToneResult({
     required this.toneDepth,
     required this.undertone,
@@ -60,6 +64,7 @@ class SkinToneResult {
     required this.lightingQuality,
     this.matchedSeason,
     this.healthReport,
+    this.contrastReport,
   });
 
   SeasonalColorProfile get seasonalProfile =>
@@ -81,6 +86,15 @@ class SkinToneResult {
   /// Canlı 4-bölge ölçümü varsa onu, yoksa tekil CIE Lab tahminini döndürür.
   SkinHealthReport get effectiveHealthReport =>
       healthReport ?? SkinHealthAnalyzer.estimateFromSingleLab(labColor);
+
+  /// Canlı göz/kaş örneklemesi varsa onu, yoksa cilt tonundan türetilmiş kontrast raporunu döndürür.
+  ContrastColorReport get effectiveContrastReport =>
+      contrastReport ??
+      ContrastColorAnalyzer.analyze(
+        skinColor: averageSkinColor,
+        skinLab: labColor,
+        undertone: undertone,
+      );
 
   String get displayLabel => '$toneDepth · $undertone';
 }
@@ -154,6 +168,73 @@ class SkinToneAnalyzer {
     if (count == 0) return null;
     final baseResult = classifyRgb(sumR / count, sumG / count, sumB / count);
     final health = SkinHealthAnalyzer.analyzeFromLabSamples(labSamples);
+
+    // Yüz kontrast analizi için canlı göz ve kaş/saç rengi örneklemesi
+    Color? averageColorAt(List<Offset> points, {int radius = 3}) {
+      double sr = 0;
+      double sg = 0;
+      double sb = 0;
+      int n = 0;
+      for (final pt in points) {
+        final raw = _uprightToRawPixel(
+          uprightPoint: pt,
+          rawWidth: image.width,
+          rawHeight: image.height,
+          rotation: rotation,
+        );
+        if (raw == null) continue;
+        for (int dy = -radius; dy <= radius; dy += radius) {
+          for (int dx = -radius; dx <= radius; dx += radius) {
+            final px = (raw.dx.round() + dx).clamp(0, image.width - 1);
+            final py = (raw.dy.round() + dy).clamp(0, image.height - 1);
+            final rgb = _sampleRgbAt(image, px, py);
+            if (rgb != null) {
+              sr += rgb.$1;
+              sg += rgb.$2;
+              sb += rgb.$3;
+              n++;
+            }
+          }
+        }
+      }
+      if (n == 0) return null;
+      return Color.fromARGB(
+        255,
+        (sr / n).round().clamp(0, 255),
+        (sg / n).round().clamp(0, 255),
+        (sb / n).round().clamp(0, 255),
+      );
+    }
+
+    Offset? centroidOf(List<Offset> contour) {
+      if (contour.isEmpty) return null;
+      double x = 0;
+      double y = 0;
+      for (final p in contour) {
+        x += p.dx;
+        y += p.dy;
+      }
+      return Offset(x / contour.length, y / contour.length);
+    }
+
+    final eyePoints = <Offset>[
+      ?centroidOf(geometry.leftEye),
+      ?centroidOf(geometry.rightEye),
+    ];
+    final hairBrowPoints = <Offset>[
+      ?centroidOf(geometry.leftEyebrowTop),
+      ?centroidOf(geometry.rightEyebrowTop),
+      Offset(box.center.dx, box.top + box.height * 0.06),
+    ];
+
+    final contrastReport = ContrastColorAnalyzer.analyze(
+      skinColor: baseResult.averageSkinColor,
+      skinLab: baseResult.labColor,
+      undertone: baseResult.undertone,
+      eyeColor: averageColorAt(eyePoints),
+      hairBrowColor: averageColorAt(hairBrowPoints),
+    );
+
     return SkinToneResult(
       toneDepth: baseResult.toneDepth,
       undertone: baseResult.undertone,
@@ -166,6 +247,7 @@ class SkinToneAnalyzer {
       lightingQuality: baseResult.lightingQuality,
       matchedSeason: baseResult.matchedSeason,
       healthReport: health,
+      contrastReport: contrastReport,
     );
   }
 
