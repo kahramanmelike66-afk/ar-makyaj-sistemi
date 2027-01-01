@@ -25,6 +25,7 @@ import '../widgets/cilt_tonu_oneri_sayfasi.dart';
 import '../widgets/kombin_lokasyon_sayfasi.dart';
 import '../widgets/kontrast_renk_sayfasi.dart';
 import '../widgets/magaza_eslesme_sayfasi.dart';
+import '../widgets/mua_teknik_sayfasi.dart';
 import '../widgets/makyaj_kontrol_paneli.dart';
 import '../widgets/mesh_mimik_sayfasi.dart';
 import '../widgets/psgan_transfer_sayfasi.dart';
@@ -460,6 +461,55 @@ class _AnaEkranState extends State<AnaEkran> {
     );
   }
 
+  Color? _defaultShadeForCategory(MakeupCategory cat) => switch (cat) {
+        MakeupCategory.foundation => MakeupCatalog.foundationColors[3].color,
+        MakeupCategory.concealer => MakeupCatalog.concealerColors[2].color,
+        MakeupCategory.contour => MakeupCatalog.contourColors[3].color,
+        MakeupCategory.eyebrow => MakeupCatalog.eyebrowColors[2].color,
+        MakeupCategory.eyeshadow => MakeupCatalog.eyeshadowColors[1].color,
+        MakeupCategory.blush => MakeupCatalog.blushColors[1].color,
+        MakeupCategory.lipLiner => MakeupCatalog.lipLinerColors[2].color,
+        MakeupCategory.lip => MakeupCatalog.lipColors[0].color,
+        MakeupCategory.preset => null,
+      };
+
+  Color? _currentColorForCategory(MakeupCategory cat) => switch (cat) {
+        MakeupCategory.foundation => _durum.foundationColor,
+        MakeupCategory.concealer => _durum.concealerColor,
+        MakeupCategory.contour => _durum.contourColor,
+        MakeupCategory.eyebrow => _durum.eyebrowColor,
+        MakeupCategory.eyeshadow => _durum.eyeshadowColor,
+        MakeupCategory.blush => _durum.blushColor,
+        MakeupCategory.lipLiner => _durum.lipLinerColor,
+        MakeupCategory.lip => _durum.lipColor,
+        MakeupCategory.preset => null,
+      };
+
+  void _muaRehberiniAc() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => MuaTeknikSayfasi(
+        state: _durum,
+        onTryCategoryOnCamera: (cat) {
+          final existing = _currentColorForCategory(cat);
+          final colorToUse = existing ?? _defaultShadeForCategory(cat);
+          setState(() {
+            var next = _durum.copyWith(
+              selectedCategory: cat,
+              showOriginal: false,
+            );
+            if (existing == null && colorToUse != null) {
+              next = next.withCategoryColor(cat, colorToUse);
+            }
+            _durum = next;
+          });
+        },
+      ),
+    );
+  }
+
   void _kontrastRengiAc() {
     showModalBottomSheet<void>(
       context: context,
@@ -752,6 +802,7 @@ class _AnaEkranState extends State<AnaEkran> {
                 onToggleGuides: _onToggleGuides,
                 onTapSkinTone: _ciltTonuOnerisiniAc,
                 onTapContrastColor: _kontrastRengiAc,
+                onTapMuaGuide: _muaRehberiniAc,
                 onTapStyleContext: _kombinLokasyonAc,
                 hasActiveStyleContext:
                     _selectedOutfit != null || _selectedLocation != null,

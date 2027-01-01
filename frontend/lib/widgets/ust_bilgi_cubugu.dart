@@ -15,6 +15,7 @@ class UstBilgiCubugu extends StatelessWidget {
   final VoidCallback onToggleGuides;
   final VoidCallback? onTapSkinTone;
   final VoidCallback? onTapContrastColor;
+  final VoidCallback? onTapMuaGuide;
   final VoidCallback? onTapStyleContext;
   final bool hasActiveStyleContext;
   final VoidCallback? onTapShoppingList;
@@ -45,6 +46,7 @@ class UstBilgiCubugu extends StatelessWidget {
     required this.onToggleGuides,
     this.onTapSkinTone,
     this.onTapContrastColor,
+    this.onTapMuaGuide,
     this.onTapStyleContext,
     this.hasActiveStyleContext = false,
     this.onTapShoppingList,
@@ -236,6 +238,7 @@ class UstBilgiCubugu extends StatelessWidget {
             // İkinci satır: 4 Aşamalı AI Hattı + PSGAN Transfer + Yüz Şekli + 3D 468 + Ortam Işığı
             if (onTapAiPipeline != null ||
                 onTapContrastColor != null ||
+                onTapMuaGuide != null ||
                 onTapPsganTransfer != null ||
                 onTapFaceShape != null ||
                 onTapMeshExpression != null ||
@@ -271,6 +274,14 @@ class UstBilgiCubugu extends StatelessWidget {
                         label: 'Kontrast Rengim',
                         active: state.skinAnalysis != null,
                         onTap: onTapContrastColor!,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    if (onTapMuaGuide != null) ...[
+                      _KucukAksiyonHapi(
+                        icon: Icons.auto_fix_high_rounded,
+                        label: 'MUA Tiyoları',
+                        onTap: onTapMuaGuide!,
                       ),
                       const SizedBox(width: 6),
                     ],

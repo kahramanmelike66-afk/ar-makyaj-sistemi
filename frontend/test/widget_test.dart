@@ -25,6 +25,7 @@ void main() {
     expect(find.text('AR Makyaj Sistemi'), findsOneWidget);
     expect(find.text('Canlı Makyaj Dene'), findsOneWidget);
     expect(find.textContaining('Stil Kataloğu'), findsOneWidget);
+    expect(find.text('MUA Atölyesi & Bakım Tiyoları'), findsOneWidget);
 
     // Katalog ekranına geç
     await tester.tap(find.textContaining('Stil Kataloğu'));
@@ -168,6 +169,15 @@ void main() {
     await tester.ensureVisible(tryContrastBtn);
     await tester.pumpAndSettle();
     await tester.tap(tryContrastBtn);
+    await tester.pumpAndSettle();
+
+    // MUA Teknikleri & Bakım Rehberini aç ve kapat
+    final muaBtn = find.text('MUA Tiyoları');
+    await tester.ensureVisible(muaBtn);
+    await tester.tap(muaBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('MUA Teknikleri & Bakım Rehberi'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pumpAndSettle();
 
     // 4 Aşamalı AI Hattı (ROI -> CIE Lab -> EfficientNetB0 + Subtone -> PSGAN)

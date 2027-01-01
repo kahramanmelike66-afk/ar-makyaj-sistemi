@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../models/makeup_category.dart';
 import '../models/makeup_palette.dart';
 import '../models/makeup_state.dart';
 import '../models/saved_look_entry.dart';
@@ -10,6 +11,7 @@ import 'alisveris_listesi_ekrani.dart';
 import 'ana_ekran.dart';
 import 'katalog_ekrani.dart';
 import 'lookbook_ekrani.dart';
+import 'mua_rehberi_ekrani.dart';
 
 /// Uygulama açıldığında kullanıcıyı karşılayan **Old Money / Quiet Luxury**
 /// (kaşmir krem, keten fildişi, derin espresso ve mat bronz) ana giriş ekranı.
@@ -59,6 +61,33 @@ class _KarsilamaEkraniState extends State<KarsilamaEkrani>
     setState(() {
       LocalStorageService.toggleFavoritePreset(presetId);
     });
+  }
+
+  void _muaRehberiniAc() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MuaRehberiEkrani(
+          onTryCategoryInCamera: (cat) {
+            final color = switch (cat) {
+              MakeupCategory.foundation =>
+                MakeupCatalog.foundationColors[3].color,
+              MakeupCategory.concealer => MakeupCatalog.concealerColors[2].color,
+              MakeupCategory.contour => MakeupCatalog.contourColors[3].color,
+              MakeupCategory.eyebrow => MakeupCatalog.eyebrowColors[2].color,
+              MakeupCategory.eyeshadow => MakeupCatalog.eyeshadowColors[1].color,
+              MakeupCategory.blush => MakeupCatalog.blushColors[1].color,
+              MakeupCategory.lipLiner => MakeupCatalog.lipLinerColors[2].color,
+              MakeupCategory.lip => MakeupCatalog.lipColors[0].color,
+              MakeupCategory.preset => MakeupCatalog.lipColors[0].color,
+            };
+            final initial = const MakeupState()
+                .copyWith(selectedCategory: cat, showOriginal: false)
+                .withCategoryColor(cat, color);
+            _kamerayiAc(baslangicDurumu: initial);
+          },
+        ),
+      ),
+    );
   }
 
   void _lookbookAc() {
@@ -296,7 +325,7 @@ class _KarsilamaEkraniState extends State<KarsilamaEkrani>
                               icon: Icons.style_outlined,
                               title:
                                   'Stil Kataloğu & Favoriler (${_favoriStilIdleri.length})',
-                              subtitle: '7 kategori & hazır stiller',
+                              subtitle: '8 kategori & hazır stiller',
                               onTap: _kataloguAc,
                             ),
                           ),
@@ -387,6 +416,17 @@ class _KarsilamaEkraniState extends State<KarsilamaEkrani>
                               'Fotoğraf çektiğin makyajlar ve #HEX kayıtları',
                           onTap: _lookbookAc,
                         ),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      // Makeup Artist Teknikleri & Güzellik Bakım Atölyesi Kartı
+                      _ButikListeKarti(
+                        icon: Icons.auto_fix_high_rounded,
+                        title: 'MUA Atölyesi & Bakım Tiyoları',
+                        subtitle:
+                            'Makeup artist diliyle 8 teknik & 6 cilt bakım sırrı',
+                        onTap: _muaRehberiniAc,
                       ),
 
                       const SizedBox(height: 26),
